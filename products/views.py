@@ -42,11 +42,13 @@ def barcode_search_page_view(request):
     return render(request, 'products/barcode_search.html')
 
 
+@login_required(login_url='login')
 def expiry_watchlist_view(request):
     """Renders the Expiry Watchlist page for tracking scanned product expiration dates."""
     return render(request, 'products/expiry_watchlist.html')
 
 
+@login_required(login_url='login')
 def explore_products_view(request):
     """
     Renders the pre-purchase Explore / Browse Products page where users can
@@ -71,6 +73,7 @@ def explore_products_view(request):
     })
 
 
+@login_required(login_url='login')
 def explore_catalog_api_view(request):
     """
     Live + local fallback product search API for Explore page.

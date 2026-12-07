@@ -1,38 +1,64 @@
 {% load static %}
-<nav class="bg-white/90 backdrop-blur-md border border-slate-200/80 rounded-2xl px-5 py-3.5 mb-8 shadow-sm flex items-center justify-between flex-wrap gap-3">
-    <a href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'home' %}{% endif %}" class="flex items-center gap-2.5 group text-decoration-none shrink-0">
-        <img src="{% static 'images/favicon.png' %}" alt="CheckBite AI Logo" class="w-8 h-8 md:w-9 md:h-9 rounded-xl object-contain shadow-md shadow-sky-500/20 group-hover:scale-105 transition-transform">
-        <span class="text-lg md:text-xl font-black text-slate-900 tracking-tight">CheckBite <span class="text-sky-600">AI</span></span>
+<nav
+    class="bg-white/90 backdrop-blur-md border border-slate-200/80 rounded-2xl px-5 py-3.5 mb-8 shadow-sm flex items-center justify-between flex-wrap gap-3">
+    <a href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'home' %}{% endif %}"
+        class="flex items-center gap-2.5 group text-decoration-none shrink-0">
+        <img src="{% static 'images/favicon.png' %}" alt="CheckBite AI Logo"
+            class="w-8 h-8 md:w-9 md:h-9 rounded-xl object-contain shadow-md shadow-sky-500/20 group-hover:scale-105 transition-transform">
+        <span class="text-lg md:text-xl font-black text-slate-900 tracking-tight">CheckBite <span
+                class="text-sky-600">AI</span></span>
     </a>
 
     <div class="flex items-center gap-2 flex-wrap justify-end">
         <div class="flex items-center gap-1 flex-wrap">
             {% if user.is_authenticated %}
-                <a href="{% url 'dashboard' %}" data-i18n="nav.dashboard" class="px-2.5 py-2 rounded-xl text-sm whitespace-nowrap transition-colors {% if active_page == 'dashboard' %}font-bold text-sky-600 bg-sky-50 border border-sky-200{% else %}font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">Dashboard</a>
-                <a href="{% url 'explore_products' %}" data-i18n="nav.explore" class="px-2.5 py-2 rounded-xl text-sm whitespace-nowrap transition-colors {% if active_page == 'explore' %}font-bold text-sky-600 bg-sky-50 border border-sky-200{% else %}font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">Explore</a>
-                <a href="{% url 'barcode_search' %}" data-i18n="nav.scan_product" class="px-2.5 py-2 rounded-xl text-sm whitespace-nowrap transition-colors {% if active_page == 'barcode_search' %}font-bold text-sky-600 bg-sky-50 border border-sky-200{% else %}font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">Scan Product</a>
-                <a href="{% url 'expiry_watchlist' %}" data-i18n="nav.expiry" class="px-2.5 py-2 rounded-xl text-sm whitespace-nowrap transition-colors {% if active_page == 'expiry' %}font-bold text-sky-600 bg-sky-50 border border-sky-200{% else %}font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">Expiry</a>
-                <a href="{% url 'compare_products' %}" data-i18n="nav.compare" class="px-2.5 py-2 rounded-xl text-sm whitespace-nowrap transition-colors {% if active_page == 'compare' %}font-bold text-sky-600 bg-sky-50 border border-sky-200{% else %}font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">Compare</a>
-                <a href="{% url 'saved_products' %}" data-i18n="nav.saved" class="px-2.5 py-2 rounded-xl text-sm whitespace-nowrap transition-colors {% if active_page == 'saved' %}font-bold text-sky-600 bg-sky-50 border border-sky-200{% else %}font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">Saved</a>
-                <a href="{% url 'food_insights' %}" data-i18n="nav.insights" class="px-2.5 py-2 rounded-xl text-sm whitespace-nowrap transition-colors {% if active_page == 'insights' %}font-bold text-sky-600 bg-sky-50 border border-sky-200{% else %}font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">Insights</a>
-                <a href="{% url 'scan_history' %}" data-i18n="nav.history" class="px-2.5 py-2 rounded-xl text-sm whitespace-nowrap transition-colors {% if active_page == 'history' %}font-bold text-sky-600 bg-sky-50 border border-sky-200{% else %}font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">History</a>
-                <a href="{% url 'profile' %}" data-i18n="nav.profile" class="px-2.5 py-2 rounded-xl text-sm whitespace-nowrap transition-colors {% if active_page == 'profile' %}font-bold text-sky-600 bg-sky-50 border border-sky-200{% else %}font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">Profile</a>
-                <a href="{% url 'logout' %}" data-i18n="nav.logout" data-i18n-vars='{"username": "{{ user.username|escapejs }}"}' class="px-2.5 py-2 rounded-xl text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 hover:bg-rose-100 transition-colors whitespace-nowrap">Logout ({{ user.username }})</a>
+            <a href="{% url 'dashboard' %}" data-i18n="nav.dashboard"
+                class="px-2.5 py-2 rounded-xl text-sm whitespace-nowrap transition-colors {% if active_page == 'dashboard' %}font-bold text-sky-600 bg-sky-50 border border-sky-200{% else %}font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">Dashboard</a>
+            <a href="{% url 'explore_products' %}" data-i18n="nav.explore"
+                class="px-2.5 py-2 rounded-xl text-sm whitespace-nowrap transition-colors {% if active_page == 'explore' %}font-bold text-sky-600 bg-sky-50 border border-sky-200{% else %}font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">Explore</a>
+            <a href="{% url 'barcode_search' %}" data-i18n="nav.scan_product"
+                class="px-2.5 py-2 rounded-xl text-sm whitespace-nowrap transition-colors {% if active_page == 'barcode_search' %}font-bold text-sky-600 bg-sky-50 border border-sky-200{% else %}font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">Scan
+                Product</a>
+            <a href="{% url 'expiry_watchlist' %}" data-i18n="nav.expiry"
+                class="px-2.5 py-2 rounded-xl text-sm whitespace-nowrap transition-colors {% if active_page == 'expiry' %}font-bold text-sky-600 bg-sky-50 border border-sky-200{% else %}font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">Expiry</a>
+            <a href="{% url 'compare_products' %}" data-i18n="nav.compare"
+                class="px-2.5 py-2 rounded-xl text-sm whitespace-nowrap transition-colors {% if active_page == 'compare' %}font-bold text-sky-600 bg-sky-50 border border-sky-200{% else %}font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">Compare</a>
+            <a href="{% url 'saved_products' %}" data-i18n="nav.saved"
+                class="px-2.5 py-2 rounded-xl text-sm whitespace-nowrap transition-colors {% if active_page == 'saved' %}font-bold text-sky-600 bg-sky-50 border border-sky-200{% else %}font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">Saved</a>
+            <a href="{% url 'food_insights' %}" data-i18n="nav.insights"
+                class="px-2.5 py-2 rounded-xl text-sm whitespace-nowrap transition-colors {% if active_page == 'insights' %}font-bold text-sky-600 bg-sky-50 border border-sky-200{% else %}font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">Insights</a>
+            <a href="{% url 'scan_history' %}" data-i18n="nav.history"
+                class="px-2.5 py-2 rounded-xl text-sm whitespace-nowrap transition-colors {% if active_page == 'history' %}font-bold text-sky-600 bg-sky-50 border border-sky-200{% else %}font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">History</a>
+            <a href="{% url 'profile' %}" data-i18n="nav.profile"
+                class="px-2.5 py-2 rounded-xl text-sm whitespace-nowrap transition-colors {% if active_page == 'profile' %}font-bold text-sky-600 bg-sky-50 border border-sky-200{% else %}font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">Profile</a>
+            <a href="{% url 'logout' %}" data-i18n="nav.logout"
+                data-i18n-vars='{"username": "{{ user.username|escapejs }}"}'
+                class="px-2.5 py-2 rounded-xl text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 hover:bg-rose-100 transition-colors whitespace-nowrap">Logout
+                ({{ user.username }})</a>
             {% else %}
-                <a href="{% url 'home' %}" data-i18n="nav.home" class="px-3.5 py-2 rounded-xl text-sm whitespace-nowrap transition-colors {% if active_page == 'home' %}font-bold text-sky-600 bg-sky-50 border border-sky-200{% else %}font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">Home</a>
-                <a href="{% url 'explore_products' %}" data-i18n="nav.explore" class="px-3.5 py-2 rounded-xl text-sm whitespace-nowrap transition-colors {% if active_page == 'explore' %}font-bold text-sky-600 bg-sky-50 border border-sky-200{% else %}font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">Explore</a>
-                <a href="{% url 'expiry_watchlist' %}" data-i18n="nav.expiry" class="px-3.5 py-2 rounded-xl text-sm whitespace-nowrap transition-colors {% if active_page == 'expiry' %}font-bold text-sky-600 bg-sky-50 border border-sky-200{% else %}font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">Expiry</a>
-                <a href="{% url 'login' %}" data-i18n="nav.login" class="px-3.5 py-2 rounded-xl text-sm whitespace-nowrap transition-colors {% if active_page == 'login' %}font-bold text-sky-600 bg-sky-50 border border-sky-200{% else %}font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">Login</a>
-                <a href="{% url 'signup' %}" data-i18n="nav.signup" class="px-4 py-2 rounded-xl text-sm font-bold whitespace-nowrap transition-all {% if active_page == 'signup' %}text-white bg-sky-700 shadow-md shadow-sky-600/20{% else %}text-white bg-sky-600 hover:bg-sky-700 shadow-md shadow-sky-600/20{% endif %}">Sign Up</a>
+            <a href="{% url 'home' %}" data-i18n="nav.home"
+                class="px-3.5 py-2 rounded-xl text-sm whitespace-nowrap transition-colors {% if active_page == 'home' %}font-bold text-sky-600 bg-sky-50 border border-sky-200{% else %}font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">Home</a>
+            <a href="{% url 'login' %}" data-i18n="nav.login"
+                class="px-3.5 py-2 rounded-xl text-sm whitespace-nowrap transition-colors {% if active_page == 'login' %}font-bold text-sky-600 bg-sky-50 border border-sky-200{% else %}font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">Login</a>
+            <a href="{% url 'signup' %}" data-i18n="nav.signup"
+                class="px-4 py-2 rounded-xl text-sm font-bold whitespace-nowrap transition-all {% if active_page == 'signup' %}text-white bg-sky-700 shadow-md shadow-sky-600/20{% else %}text-white bg-sky-600 hover:bg-sky-700 shadow-md shadow-sky-600/20{% endif %}">Sign
+                Up</a>
             {% endif %}
         </div>
 
         <!-- Language Switcher Toggle -->
-        <div class="lang-switcher inline-flex items-center gap-0.5 bg-slate-100 border border-slate-200/90 rounded-xl p-1 shrink-0" role="group" data-i18n-aria-label="common.language_label" aria-label="Language">
+        <div class="lang-switcher inline-flex items-center gap-0.5 bg-slate-100 border border-slate-200/90 rounded-xl p-1 shrink-0"
+            role="group" data-i18n-aria-label="common.language_label" aria-label="Language">
             <span class="px-1.5 text-xs select-none" aria-hidden="true">🌐</span>
-            <button type="button" data-lang-btn="en" data-i18n-title="common.switch_to_en" data-i18n-aria-label="common.switch_to_en" aria-pressed="true" class="lang-switch-btn px-2 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer bg-white text-sky-700 shadow-sm">EN</button>
-            <button type="button" data-lang-btn="hi" data-i18n-title="common.switch_to_hi" data-i18n-aria-label="common.switch_to_hi" aria-pressed="false" class="lang-switch-btn px-2 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer text-slate-600 hover:text-slate-900">हिंदी</button>
-            <button type="button" data-lang-btn="mr" data-i18n-title="common.switch_to_mr" data-i18n-aria-label="common.switch_to_mr" aria-pressed="false" class="lang-switch-btn px-2 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer text-slate-600 hover:text-slate-900">मराठी</button>
+            <button type="button" data-lang-btn="en" data-i18n-title="common.switch_to_en"
+                data-i18n-aria-label="common.switch_to_en" aria-pressed="true"
+                class="lang-switch-btn px-2 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer bg-white text-sky-700 shadow-sm">EN</button>
+            <button type="button" data-lang-btn="hi" data-i18n-title="common.switch_to_hi"
+                data-i18n-aria-label="common.switch_to_hi" aria-pressed="false"
+                class="lang-switch-btn px-2 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer text-slate-600 hover:text-slate-900">हिंदी</button>
+            <button type="button" data-lang-btn="mr" data-i18n-title="common.switch_to_mr"
+                data-i18n-aria-label="common.switch_to_mr" aria-pressed="false"
+                class="lang-switch-btn px-2 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer text-slate-600 hover:text-slate-900">मराठी</button>
         </div>
     </div>
 </nav>

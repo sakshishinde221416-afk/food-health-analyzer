@@ -184,19 +184,27 @@ class ExploreProductsTests(TestCase):
             password="StrongPass123!",
         )
 
-    def test_explore_page_renders_for_public_and_authenticated_users(self):
+    def test_explore_page_requires_login_and_renders_after_login(self):
+        # Unauthenticated users cannot see Explore/Expiry in public navbar or access Explore directly
+        home_resp = self.client.get(reverse("home"))
+        self.assertEqual(home_resp.status_code, 200)
+        self.assertNotContains(home_resp, reverse("explore_products"))
+        self.assertNotContains(home_resp, reverse("expiry_watchlist"))
+
         resp_pub = self.client.get(reverse("explore_products"))
-        self.assertEqual(resp_pub.status_code, 200)
-        self.assertContains(resp_pub, "explore-search-input")
-        self.assertContains(resp_pub, "explore-detail-modal")
-        self.assertContains(resp_pub, "explore.js")
+        self.assertEqual(resp_pub.status_code, 302)
+        self.assertIn(reverse("login"), resp_pub.url)
 
         self.client.force_login(self.user)
         resp_auth = self.client.get(reverse("explore_products"))
         self.assertEqual(resp_auth.status_code, 200)
+        self.assertContains(resp_auth, "explore-search-input")
+        self.assertContains(resp_auth, "explore-detail-modal")
+        self.assertContains(resp_auth, "explore.js")
         self.assertContains(resp_auth, 'id="modal-save-btn"')
 
     def test_explore_api_multi_brand_yogurt_search_and_empty_results(self):
+        self.client.force_login(self.user)
         with patch("products.catalog_data.requests.get", side_effect=OSError("offline")):
             resp = self.client.get(reverse("explore_catalog_api"), {"q": "yogurt"})
             self.assertEqual(resp.status_code, 200)
@@ -215,6 +223,7 @@ class ExploreProductsTests(TestCase):
             self.assertEqual(resp_empty.json()["count"], 0)
 
     def test_explore_api_live_open_food_facts_normalization_and_pagination(self):
+        self.client.force_login(self.user)
         mock_resp = Mock()
         mock_resp.status_code = 200
         mock_resp.json.return_value = {
@@ -289,12 +298,15 @@ class ExpiryWatchlistTests(TestCase):
 
     def test_expiry_watchlist_page_and_banners_render(self):
         resp_pub = self.client.get(reverse("expiry_watchlist"))
-        self.assertEqual(resp_pub.status_code, 200)
-        self.assertContains(resp_pub, "data-expiry-watchlist-container")
-        self.assertContains(resp_pub, "expiry-tracker-modal")
-        self.assertContains(resp_pub, "expiry_tracker.js")
+        self.assertEqual(resp_pub.status_code, 302)
+        self.assertIn(reverse("login"), resp_pub.url)
 
         self.client.force_login(self.user)
+        resp_auth = self.client.get(reverse("expiry_watchlist"))
+        self.assertEqual(resp_auth.status_code, 200)
+        self.assertContains(resp_auth, "data-expiry-watchlist-container")
+        self.assertContains(resp_auth, "expiry-tracker-modal")
+        self.assertContains(resp_auth, "expiry_tracker.js")
         resp_dash = self.client.get(reverse("dashboard"))
         self.assertEqual(resp_dash.status_code, 200)
         self.assertContains(resp_dash, "data-expiry-alert-banner")

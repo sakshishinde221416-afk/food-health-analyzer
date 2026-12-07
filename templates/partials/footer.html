@@ -20,9 +20,13 @@
             <h4 class="text-xs font-bold text-slate-900 uppercase tracking-wider mb-4" data-i18n="footer.quick_nav">Quick Navigation</h4>
             <ul class="space-y-2 text-xs text-slate-600 font-medium">
                 <li><a href="{% url 'dashboard' %}" data-i18n="footer.nav_dashboard" class="hover:text-sky-600 transition-colors {% if active_page == 'dashboard' %}font-bold text-sky-600{% endif %}">Dashboard Analytics</a></li>
-                <li><a href="{% url 'explore_products' %}" data-i18n="footer.nav_explore" class="hover:text-sky-600 transition-colors {% if active_page == 'explore' %}font-bold text-sky-600{% endif %}">Explore Products</a></li>
+                {% if user.is_authenticated %}
+                    <li><a href="{% url 'explore_products' %}" data-i18n="footer.nav_explore" class="hover:text-sky-600 transition-colors {% if active_page == 'explore' %}font-bold text-sky-600{% endif %}">Explore Products</a></li>
+                {% endif %}
                 <li><a href="{% url 'barcode_search' %}" data-i18n="footer.nav_scan" class="hover:text-sky-600 transition-colors {% if active_page == 'barcode_search' %}font-bold text-sky-600{% endif %}">Scan Barcode</a></li>
-                <li><a href="{% url 'expiry_watchlist' %}" data-i18n="footer.nav_expiry" class="hover:text-sky-600 transition-colors {% if active_page == 'expiry' %}font-bold text-sky-600{% endif %}">Expiry Watchlist</a></li>
+                {% if user.is_authenticated %}
+                    <li><a href="{% url 'expiry_watchlist' %}" data-i18n="footer.nav_expiry" class="hover:text-sky-600 transition-colors {% if active_page == 'expiry' %}font-bold text-sky-600{% endif %}">Expiry Watchlist</a></li>
+                {% endif %}
                 <li><a href="{% url 'compare_products' %}" data-i18n="footer.nav_compare" class="hover:text-sky-600 transition-colors {% if active_page == 'compare' %}font-bold text-sky-600{% endif %}">Compare 2 Products</a></li>
                 <li><a href="{% url 'saved_products' %}" data-i18n="footer.nav_saved" class="hover:text-sky-600 transition-colors {% if active_page == 'saved' %}font-bold text-sky-600{% endif %}">Saved Favorites</a></li>
                 <li><a href="{% url 'food_insights' %}" data-i18n="footer.nav_insights" class="hover:text-sky-600 transition-colors {% if active_page == 'insights' %}font-bold text-sky-600{% endif %}">My Food Insights</a></li>
