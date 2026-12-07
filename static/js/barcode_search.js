@@ -1,12 +1,14 @@
 document.addEventListener('DOMContentLoaded', () => {
-    console.log("Scan product JS loaded");
-
     const searchForm = document.getElementById('search-form');
     const barcodeInput = document.getElementById('barcode-input');
     const searchBtn = document.getElementById('search-btn');
     const loadingBox = document.getElementById('loading-box');
     const errorBox = document.getElementById('error-box');
     const favoriteBtn = document.getElementById('favorite-btn');
+    const setExpiryBtn = document.getElementById('set-expiry-btn');
+    const productExpiryStatus = document.getElementById('product-expiry-status');
+    const errorExpiryAction = document.getElementById('error-expiry-action');
+    const errorTrackExpiryBtn = document.getElementById('error-track-expiry-btn');
     const resetScanBtn = document.getElementById('reset-scan-btn');
     const resultCard = document.getElementById('result-card');
 
@@ -43,8 +45,30 @@ document.addEventListener('DOMContentLoaded', () => {
     const analysisDisclaimer = document.getElementById('analysis-disclaimer');
 
     let currentBarcode = '';
+    let currentProduct = null;
+    let currentSource = 'database';
+    let currentIsSaved = false;
+    let currentRating = null;
+    let currentErrorKey = null;
+    let currentCameraStatus = null;
+    let pendingGs1Expiry = null;
     let html5QrCode = null;
     let nutritionChart = null;
+
+    function tr(key, fallback, vars) {
+        if (window.I18N && typeof window.I18N.t === 'function') {
+            const res = window.I18N.t(key, vars);
+            return res !== key ? res : fallback;
+        }
+        return fallback;
+    }
+
+    function trRating(rating) {
+        if (window.I18N && typeof window.I18N.tRating === 'function') {
+            return window.I18N.tRating(rating);
+        }
+        return rating;
+    }
 
     function getCookie(name) {
         let cookieValue = null;
@@ -62,12 +86,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function updateFavoriteButtonUI(isSaved) {
+        currentIsSaved = Boolean(isSaved);
         if (!favoriteBtn) return;
-        if (isSaved) {
-            favoriteBtn.innerHTML = '⭐ Saved';
+        if (currentIsSaved) {
+            favoriteBtn.textContent = tr('scanner.saved_product', '⭐ Saved');
             favoriteBtn.classList.add('active');
         } else {
-            favoriteBtn.innerHTML = '☆ Save Product';
+            favoriteBtn.textContent = tr('scanner.save_product', '☆ Save Product');
             favoriteBtn.classList.remove('active');
         }
     }
@@ -107,12 +132,12 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const nutrientDefs = [
-            { label: 'Protein', key: 'protein', color: '#38bdf8' },
-            { label: 'Carbohydrates', key: 'carbohydrates', color: '#10b981' },
-            { label: 'Fat', key: 'fat', color: '#f59e0b' },
-            { label: 'Saturated Fat', key: 'saturated_fat', color: '#ef4444' },
-            { label: 'Sugar', key: 'sugar', color: '#a855f7' },
-            { label: 'Fiber', key: 'fiber', color: '#34d399' }
+            { label: tr('nutrients.protein', 'Protein'), key: 'protein', color: '#38bdf8' },
+            { label: tr('nutrients.carbohydrates', 'Carbohydrates'), key: 'carbohydrates', color: '#10b981' },
+            { label: tr('nutrients.fat', 'Fat'), key: 'fat', color: '#f59e0b' },
+            { label: tr('nutrients.saturated_fat', 'Saturated Fat'), key: 'saturated_fat', color: '#ef4444' },
+            { label: tr('nutrients.sugar', 'Sugar'), key: 'sugar', color: '#a855f7' },
+            { label: tr('nutrients.fiber', 'Fiber'), key: 'fiber', color: '#34d399' }
         ];
 
         const chartLabels = [];
@@ -135,13 +160,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
         chartSection.style.display = 'block';
 
+        const gramsLabel = tr('nutrients.grams_per_100g', 'Grams per 100g');
         const ctx = canvas.getContext('2d');
         nutritionChart = new Chart(ctx, {
             type: 'bar',
             data: {
                 labels: chartLabels,
                 datasets: [{
-                    label: 'Grams per 100g',
+                    label: gramsLabel,
                     data: chartData,
                     backgroundColor: chartColors,
                     borderRadius: 6,
@@ -182,7 +208,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     y: {
                         title: {
                             display: true,
-                            text: 'Grams per 100g',
+                            text: gramsLabel,
                             color: '#64748b',
                             font: {
                                 family: 'Inter',
@@ -209,19 +235,137 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function formatVal(val, unit = '') {
         if (val === null || val === undefined || val === '') {
-            return 'N/A';
+            return tr('common.na', 'N/A');
         }
         return `${val} ${unit}`.trim();
     }
 
-    function showError(message) {
+    function renderProductDetails(product, source) {
+        if (productNameEl) productNameEl.textContent = product.product_name || tr('common.unknown_product', 'Unknown Product');
+        if (productBrandEl) {
+            productBrandEl.textContent = product.brand
+                ? tr('common.brand_prefix', `Brand: ${product.brand}`, { brand: product.brand })
+                : `${tr('common.brand_label', 'Brand:')} ${tr('common.not_available', 'Not available')}`;
+        }
+        if (productBarcodeEl) productBarcodeEl.textContent = product.barcode || currentBarcode;
+
+        if (ingredientsEl) {
+            if (product.ingredients && product.ingredients.trim()) {
+                ingredientsEl.textContent = product.ingredients;
+            } else {
+                ingredientsEl.textContent = tr('scanner.ingredients_unavailable', 'Ingredient information is not available for this product.');
+            }
+        }
+
+        if (productSourceFooter) {
+            if (source === 'open_food_facts') {
+                productSourceFooter.textContent = tr('scanner.source_off', 'Product information source: Open Food Facts');
+            } else {
+                productSourceFooter.textContent = tr('scanner.source_db', 'Product information source: Saved Database');
+            }
+        }
+
+        if (caloriesEl) caloriesEl.textContent = formatVal(product.calories, 'kcal');
+        if (proteinEl) proteinEl.textContent = formatVal(product.protein, 'g');
+        if (carbsEl) carbsEl.textContent = formatVal(product.carbohydrates, 'g');
+        if (fatEl) fatEl.textContent = formatVal(product.fat, 'g');
+        if (satFatEl) satFatEl.textContent = formatVal(product.saturated_fat, 'g');
+        if (sugarEl) sugarEl.textContent = formatVal(product.sugar, 'g');
+        if (fiberEl) fiberEl.textContent = formatVal(product.fiber, 'g');
+        if (sodiumEl) sodiumEl.textContent = formatVal(product.sodium, 'g');
+    }
+
+    function showError(message, key = null) {
+        currentErrorKey = key;
         if (errorBox) {
             errorBox.textContent = message;
             errorBox.style.display = 'block';
         }
     }
 
-    function showCameraStatus(message, type = 'info') {
+    function renderProductExpiryStatus() {
+        if (!productExpiryStatus || !window.ExpiryTracker || !currentBarcode) {
+            if (productExpiryStatus) productExpiryStatus.classList.add('hidden');
+            return;
+        }
+        const tracked = window.ExpiryTracker.getItemsByBarcode(currentBarcode);
+        productExpiryStatus.classList.remove('hidden');
+
+        if (tracked.length > 0) {
+            const latest = tracked[0];
+            const info = window.ExpiryTracker.formatBadgeAndCountdown(latest);
+            productExpiryStatus.className = 'mb-6 p-4 rounded-2xl border bg-slate-50 border-slate-200/80 flex items-center justify-between flex-wrap gap-3';
+            productExpiryStatus.innerHTML = '';
+
+            const left = document.createElement('div');
+            left.className = 'flex items-center gap-2.5 flex-wrap text-xs font-semibold text-slate-700';
+
+            const badge = document.createElement('span');
+            badge.className = `px-2.5 py-1 rounded-full font-extrabold border ${info.badgeCls}`;
+            badge.textContent = info.badgeText;
+
+            const desc = document.createElement('span');
+            desc.textContent = `${tr('expiry.tracked_label', 'Tracked expiry:')} ${latest.expiryDate} (${info.detailText})`;
+
+            left.appendChild(badge);
+            left.appendChild(desc);
+
+            const right = document.createElement('div');
+            right.className = 'flex items-center gap-2 flex-wrap';
+
+            const editBtn = document.createElement('button');
+            editBtn.type = 'button';
+            editBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 transition-colors cursor-pointer';
+            editBtn.textContent = `✏️ ${tr('expiry.edit_btn', 'Edit Date')}`;
+            editBtn.addEventListener('click', () => window.ExpiryTracker.openModal(latest));
+
+            const watchLink = document.createElement('a');
+            watchLink.href = '/products/expiry/';
+            watchLink.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 transition-colors';
+            watchLink.textContent = tr('expiry.view_watchlist', 'Open Expiry Watchlist →');
+
+            right.appendChild(editBtn);
+            right.appendChild(watchLink);
+
+            productExpiryStatus.appendChild(left);
+            productExpiryStatus.appendChild(right);
+        } else {
+            productExpiryStatus.className = 'mb-6 p-4 rounded-2xl border bg-emerald-50/60 border-emerald-200/80 flex items-center justify-between flex-wrap gap-3';
+            productExpiryStatus.innerHTML = '';
+
+            const textSpan = document.createElement('span');
+            textSpan.className = 'text-xs font-semibold text-emerald-900';
+            textSpan.textContent = tr('expiry.not_tracked_prompt', 'Want an alert before this item expires? Add its expiry date to your watchlist.');
+
+            const addBtn = document.createElement('button');
+            addBtn.type = 'button';
+            addBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors cursor-pointer whitespace-nowrap';
+            addBtn.textContent = tr('expiry.set_expiry_btn', '📅 Set Expiry Date');
+            addBtn.addEventListener('click', () => openExpiryForCurrentProduct());
+
+            productExpiryStatus.appendChild(textSpan);
+            productExpiryStatus.appendChild(addBtn);
+        }
+    }
+
+    function openExpiryForCurrentProduct(overrideDate = null, fromGs1 = false) {
+        if (!window.ExpiryTracker) return;
+        const existing = window.ExpiryTracker.getItemsByBarcode(currentBarcode);
+        if (existing.length > 0 && !overrideDate) {
+            window.ExpiryTracker.openModal(existing[0]);
+            return;
+        }
+        window.ExpiryTracker.openModal({
+            barcode: currentBarcode,
+            name: currentProduct ? currentProduct.product_name : '',
+            brand: currentProduct ? currentProduct.brand : '',
+            expiryDate: overrideDate || undefined,
+            fromGs1,
+        });
+    }
+
+    function showCameraStatus(message, type = 'info', key = null, vars = null) {
+        currentCameraStatus = key ? { key, type, vars } : null;
         if (cameraStatusMsg) {
             cameraStatusMsg.textContent = message;
             cameraStatusMsg.className = `camera-status-msg ${type}`;
@@ -230,6 +374,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function hideCameraStatus() {
+        currentCameraStatus = null;
         if (cameraStatusMsg) {
             cameraStatusMsg.style.display = 'none';
             cameraStatusMsg.textContent = '';
@@ -237,6 +382,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function resetAnalysisUI() {
+        currentRating = null;
         const allergyAlertCard = document.getElementById('allergy-alert-card');
         if (allergyAlertCard) allergyAlertCard.style.display = 'none';
 
@@ -256,15 +402,24 @@ document.addEventListener('DOMContentLoaded', () => {
         if (btn) {
             btn.disabled = false;
             btn.style.display = 'inline-block';
-            btn.textContent = 'Analyze Health Impact with AI';
+            btn.textContent = tr('scanner.analyze_btn', '✨ Analyze Health Impact with AI');
         }
     }
 
     function clearUI() {
+        currentProduct = null;
+        currentErrorKey = null;
         const errBox = errorBox || document.getElementById('error-box');
         if (errBox) {
             errBox.style.display = 'none';
             errBox.textContent = '';
+        }
+        if (errorExpiryAction) {
+            errorExpiryAction.classList.add('hidden');
+        }
+        if (productExpiryStatus) {
+            productExpiryStatus.classList.add('hidden');
+            productExpiryStatus.innerHTML = '';
         }
 
         const card = resultCard || document.getElementById('result-card');
@@ -319,7 +474,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (scannerContainer) scannerContainer.style.display = 'block';
 
         if (typeof Html5Qrcode === 'undefined') {
-            showCameraStatus('Scanner library failed to load. Please enter barcode manually.', 'error');
+            showCameraStatus(
+                tr('scanner.err_lib_failed', 'Scanner library failed to load. Please enter barcode manually.'),
+                'error',
+                'scanner.err_lib_failed'
+            );
             if (scannerContainer) scannerContainer.style.display = 'none';
             return;
         }
@@ -351,11 +510,23 @@ document.addEventListener('DOMContentLoaded', () => {
             const errName = (err && err.name) ? err.name : '';
 
             if (errName === 'NotAllowedError' || errStr.includes('permission') || errStr.includes('denied')) {
-                showCameraStatus('Camera permission was denied. You can still enter the barcode manually.', 'error');
+                showCameraStatus(
+                    tr('scanner.err_cam_denied', 'Camera permission was denied. You can still enter the barcode manually.'),
+                    'error',
+                    'scanner.err_cam_denied'
+                );
             } else if (errName === 'NotFoundError' || errStr.includes('not found') || errStr.includes('no camera')) {
-                showCameraStatus('No camera was found on this device. Please enter the barcode manually.', 'error');
+                showCameraStatus(
+                    tr('scanner.err_cam_not_found', 'No camera was found on this device. Please enter the barcode manually.'),
+                    'error',
+                    'scanner.err_cam_not_found'
+                );
             } else {
-                showCameraStatus('Unable to access camera. Please enter the barcode manually.', 'error');
+                showCameraStatus(
+                    tr('scanner.err_cam_access', 'Unable to access camera. Please enter the barcode manually.'),
+                    'error',
+                    'scanner.err_cam_access'
+                );
             }
         }
     }
@@ -364,7 +535,12 @@ document.addEventListener('DOMContentLoaded', () => {
         await stopCameraScanner();
         const barcode = decodedText.trim();
         if (barcodeInput) barcodeInput.value = barcode;
-        showCameraStatus(`Barcode detected: ${barcode}`, 'success');
+        showCameraStatus(
+            tr('scanner.cam_detected', `Barcode detected: ${barcode}`, { barcode }),
+            'success',
+            'scanner.cam_detected',
+            { barcode }
+        );
 
         performProductSearch(barcode);
     }
@@ -373,79 +549,84 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- PRODUCT SEARCH LOGIC ---
 
-    async function performProductSearch(barcode) {
-        console.log("Looking up barcode");
+    async function performProductSearch(rawInput) {
         clearUI();
 
-        if (!barcode) {
-            showError('Please enter a barcode number.');
+        const raw = String(rawInput || '').trim();
+        if (!raw) {
+            showError(tr('scanner.err_empty_barcode', 'Please enter a barcode number.'), 'scanner.err_empty_barcode');
             return;
         }
 
+        let barcode = raw;
+        pendingGs1Expiry = null;
+        if (window.ExpiryTracker && typeof window.ExpiryTracker.parseGs1Barcode === 'function') {
+            const parsed = window.ExpiryTracker.parseGs1Barcode(raw);
+            if (parsed && parsed.lookupBarcode) {
+                barcode = parsed.lookupBarcode;
+            }
+            if (parsed && parsed.expiryDate) {
+                pendingGs1Expiry = parsed.expiryDate;
+            }
+        }
+
         if (!/^\d+$/.test(barcode)) {
-            showError('Barcode must contain digits only.');
+            showError(tr('scanner.err_digits_only', 'Barcode must contain digits only.'), 'scanner.err_digits_only');
             return;
         }
 
         currentBarcode = barcode;
+        if (barcodeInput && barcodeInput.value.trim() !== barcode) {
+            barcodeInput.value = barcode;
+        }
         if (loadingBox) loadingBox.style.display = 'flex';
         if (searchBtn) searchBtn.disabled = true;
 
         try {
-            const targetUrl = `/products/lookup/${encodeURIComponent(barcode)}/`;
+            const lang = window.I18N ? window.I18N.getLang() : 'en';
+            const targetUrl = `/products/lookup/${encodeURIComponent(barcode)}/?lang=${encodeURIComponent(lang)}`;
             const response = await fetch(targetUrl);
             const data = await response.json();
 
             if (response.ok && data.success) {
                 const product = data.product;
+                currentProduct = product;
+                currentSource = data.source || 'database';
 
-                if (productNameEl) productNameEl.textContent = product.product_name || 'Unknown Product';
-                if (productBrandEl) productBrandEl.textContent = product.brand ? `Brand: ${product.brand}` : 'Brand: Not available';
-                if (productBarcodeEl) productBarcodeEl.textContent = product.barcode || barcode;
-                
-                if (ingredientsEl) {
-                    if (product.ingredients && product.ingredients.trim()) {
-                        ingredientsEl.textContent = product.ingredients;
-                    } else {
-                        ingredientsEl.textContent = 'Ingredient information is not available for this product.';
-                    }
-                }
-
-                const source = data.source || 'database';
-                if (productSourceFooter) {
-                    if (source === 'open_food_facts') {
-                        productSourceFooter.textContent = 'Product information source: Open Food Facts';
-                    } else {
-                        productSourceFooter.textContent = 'Product information source: Saved Database';
-                    }
-                }
-
-                if (caloriesEl) caloriesEl.textContent = formatVal(product.calories, 'kcal');
-                if (proteinEl) proteinEl.textContent = formatVal(product.protein, 'g');
-                if (carbsEl) carbsEl.textContent = formatVal(product.carbohydrates, 'g');
-                if (fatEl) fatEl.textContent = formatVal(product.fat, 'g');
-                if (satFatEl) satFatEl.textContent = formatVal(product.saturated_fat, 'g');
-                if (sugarEl) sugarEl.textContent = formatVal(product.sugar, 'g');
-                if (fiberEl) fiberEl.textContent = formatVal(product.fiber, 'g');
-                if (sodiumEl) sodiumEl.textContent = formatVal(product.sodium, 'g');
+                renderProductDetails(product, currentSource);
 
                 if (resultCard) resultCard.style.display = 'block';
-                updateFavoriteButtonUI(data.is_saved || false);
+                const savedFlag = Boolean((product && product.is_saved) || data.is_saved);
+                updateFavoriteButtonUI(savedFlag);
+                renderProductExpiryStatus();
                 try {
                     renderNutritionChart(product);
                 } catch (chartErr) {
                     console.warn('Error rendering nutrition chart:', chartErr);
                 }
 
+                if (pendingGs1Expiry) {
+                    const detectedDate = pendingGs1Expiry;
+                    pendingGs1Expiry = null;
+                    openExpiryForCurrentProduct(detectedDate, true);
+                }
+
             } else if (response.status === 404 || !data.success) {
-                showError('Product not found. Please check the barcode and try again.');
+                showError(tr('scanner.err_not_found', 'Product not found. Please check the barcode and try again.'), 'scanner.err_not_found');
+                if (errorExpiryAction) errorExpiryAction.classList.remove('hidden');
+                if (pendingGs1Expiry) {
+                    const detectedDate = pendingGs1Expiry;
+                    pendingGs1Expiry = null;
+                    openExpiryForCurrentProduct(detectedDate, true);
+                }
             } else {
-                showError('Something went wrong while fetching the product. Please try again.');
+                showError(tr('scanner.err_fetch_failed', 'Something went wrong while fetching the product. Please try again.'), 'scanner.err_fetch_failed');
+                if (errorExpiryAction) errorExpiryAction.classList.remove('hidden');
             }
 
         } catch (error) {
             console.error("Product lookup fetch error:", error);
-            showError('Something went wrong while fetching the product. Please try again.');
+            showError(tr('scanner.err_fetch_failed', 'Something went wrong while fetching the product. Please try again.'), 'scanner.err_fetch_failed');
         } finally {
             if (loadingBox) loadingBox.style.display = 'none';
             if (searchBtn) searchBtn.disabled = false;
@@ -460,21 +641,44 @@ document.addEventListener('DOMContentLoaded', () => {
             favoriteBtn.disabled = true;
             try {
                 const csrftoken = getCookie('csrftoken');
-                const response = await fetch(`/products/saved/toggle/${encodeURIComponent(currentBarcode)}/`, {
+                const lang = window.I18N ? window.I18N.getLang() : 'en';
+                const response = await fetch(`/products/saved/toggle/${encodeURIComponent(currentBarcode)}/?lang=${encodeURIComponent(lang)}`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
                         'X-CSRFToken': csrftoken || ''
                     }
                 });
                 const data = await response.json();
                 if (response.ok && data.success) {
-                    updateFavoriteButtonUI(data.is_saved);
+                    const nextSaved = data.saved !== undefined ? data.saved : data.is_saved;
+                    updateFavoriteButtonUI(nextSaved);
                 }
             } catch (err) {
                 console.error('Error toggling favorite:', err);
             } finally {
                 favoriteBtn.disabled = false;
+            }
+        });
+    }
+
+    if (setExpiryBtn) {
+        setExpiryBtn.addEventListener('click', () => {
+            openExpiryForCurrentProduct();
+        });
+    }
+
+    if (errorTrackExpiryBtn) {
+        errorTrackExpiryBtn.addEventListener('click', () => {
+            openExpiryForCurrentProduct();
+        });
+    }
+
+    if (window.ExpiryTracker && typeof window.ExpiryTracker.onUpdate === 'function') {
+        window.ExpiryTracker.onUpdate(() => {
+            if (currentProduct || currentBarcode) {
+                renderProductExpiryStatus();
             }
         });
     }
@@ -507,7 +711,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (searchForm) {
         searchForm.addEventListener('submit', (e) => {
             e.preventDefault();
-            console.log("Search button clicked");
             stopCameraScanner();
             hideCameraStatus();
             if (barcodeInput) {
@@ -530,14 +733,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (!currentBarcode) {
                 if (analysisErrorBox) {
-                    analysisErrorBox.textContent = 'Please enter or search a valid barcode first.';
+                    analysisErrorBox.textContent = tr('scanner.err_valid_first', 'Please enter or search a valid barcode first.');
                     analysisErrorBox.style.display = 'block';
                 }
                 return;
             }
 
+            const lang = window.I18N ? window.I18N.getLang() : 'en';
             analyzeBtn.disabled = true;
-            analyzeBtn.textContent = 'Analyzing...';
+            analyzeBtn.textContent = tr('scanner.analyzing_btn', 'Analyzing...');
             if (analysisErrorBox) {
                 analysisErrorBox.style.display = 'none';
                 analysisErrorBox.textContent = '';
@@ -546,8 +750,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (analysisLoadingBox) analysisLoadingBox.style.display = 'flex';
 
             try {
-                const targetUrl = `/health-analysis/product/${encodeURIComponent(currentBarcode)}/`;
-                console.log("Fetching AI health analysis from:", targetUrl);
+                const targetUrl = `/health-analysis/product/${encodeURIComponent(currentBarcode)}/?lang=${encodeURIComponent(lang)}`;
                 const response = await fetch(targetUrl);
                 const data = await response.json();
 
@@ -556,8 +759,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     // 1. Overall Rating Badge
                     const rating = analysis.overall_rating || 'Moderate';
+                    currentRating = rating;
                     if (overallRatingBadge) {
-                        overallRatingBadge.textContent = rating;
+                        overallRatingBadge.textContent = trRating(rating);
 
                         if (rating === 'Good Choice') {
                             overallRatingBadge.className = 'rating-badge rating-good';
@@ -570,7 +774,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     // 2. Summary
                     if (analysisSummary) {
-                        analysisSummary.textContent = analysis.summary || 'Nutritional evaluation completed.';
+                        analysisSummary.textContent = analysis.summary || tr('scanner.default_summary', 'Nutritional evaluation completed.');
                     }
 
                     // 3. Personalized Guidance Note
@@ -622,14 +826,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     // 12. Medical Disclaimer
                     if (analysisDisclaimer) {
-                        analysisDisclaimer.textContent = analysis.disclaimer || 'This is general educational nutrition information and does not constitute medical advice. Always verify allergen information on the product packaging before consumption.';
+                        analysisDisclaimer.textContent = analysis.disclaimer || tr(
+                            'scanner.default_disclaimer',
+                            'This is general educational nutrition information and does not constitute medical advice. Always verify allergen information on the product packaging before consumption.'
+                        );
                     }
 
                     if (analysisContainer) analysisContainer.style.display = 'block';
 
                 } else {
                     if (analysisErrorBox) {
-                        analysisErrorBox.textContent = data.error || data.message || 'AI analysis is temporarily unavailable. Please try again.';
+                        analysisErrorBox.textContent = data.error || data.message || tr('scanner.err_ai_unavailable', 'AI analysis is temporarily unavailable. Please try again.');
                         analysisErrorBox.style.display = 'block';
                     }
                 }
@@ -637,13 +844,39 @@ document.addEventListener('DOMContentLoaded', () => {
             } catch (error) {
                 console.error("Fetch error:", error);
                 if (analysisErrorBox) {
-                    analysisErrorBox.textContent = 'Unable to analyze this product right now. Please try again.';
+                    analysisErrorBox.textContent = tr('scanner.err_ai_failed', 'Unable to analyze this product right now. Please try again.');
                     analysisErrorBox.style.display = 'block';
                 }
             } finally {
                 if (analysisLoadingBox) analysisLoadingBox.style.display = 'none';
                 analyzeBtn.disabled = false;
-                analyzeBtn.textContent = 'Analyze Health Impact with AI';
+                analyzeBtn.textContent = tr('scanner.analyze_btn', '✨ Analyze Health Impact with AI');
+            }
+        });
+    }
+
+    // Re-translate dynamic JS UI when language switches
+    if (window.I18N && window.I18N.onChange) {
+        window.I18N.onChange(() => {
+            if (currentProduct) {
+                renderProductDetails(currentProduct, currentSource);
+                updateFavoriteButtonUI(currentIsSaved);
+                renderProductExpiryStatus();
+                try {
+                    renderNutritionChart(currentProduct);
+                } catch (e) {}
+            }
+            if (currentRating && overallRatingBadge) {
+                overallRatingBadge.textContent = trRating(currentRating);
+            }
+            if (currentErrorKey && errorBox && errorBox.style.display !== 'none') {
+                errorBox.textContent = tr(currentErrorKey, errorBox.textContent);
+            }
+            if (currentCameraStatus && cameraStatusMsg && cameraStatusMsg.style.display !== 'none') {
+                cameraStatusMsg.textContent = tr(currentCameraStatus.key, cameraStatusMsg.textContent, currentCameraStatus.vars);
+            }
+            if (analyzeBtn && !analyzeBtn.disabled) {
+                analyzeBtn.textContent = tr('scanner.analyze_btn', '✨ Analyze Health Impact with AI');
             }
         });
     }
@@ -656,7 +889,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (barcodeFromUrl && barcodeFromUrl.trim()) {
         const cleanBarcode = barcodeFromUrl.trim();
         if (barcodeInput) barcodeInput.value = cleanBarcode;
-        performProductSearch(cleanBarcode).then(() => {
+        const startSearch = () => performProductSearch(cleanBarcode).then(() => {
             if (autoAnalyze) {
                 setTimeout(() => {
                     const btn = document.getElementById('analyze-btn');
@@ -667,9 +900,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 }, 300);
             }
         });
+        if (window.I18N && window.I18N.ready) {
+            window.I18N.ready().then(startSearch);
+        } else {
+            startSearch();
+        }
     }
 });
-
-
-
-

@@ -1,8 +1,14 @@
-const CACHE_NAME = 'food-health-app-v3';
+const CACHE_NAME = 'food-health-app-v6';
 
 // Only static shell assets & offline fallback page are cached
 const STATIC_ASSETS = [
     '/static/css/style.css',
+    '/static/js/i18n.js',
+    '/static/js/expiry_tracker.js',
+    '/static/js/explore.js',
+    '/static/i18n/en.json',
+    '/static/i18n/hi.json',
+    '/static/i18n/mr.json',
     '/static/js/pwa_register.js',
     '/static/manifest.json',
     '/static/icons/icon-192.png',

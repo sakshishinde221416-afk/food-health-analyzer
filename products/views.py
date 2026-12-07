@@ -1,13 +1,23 @@
 import requests
-from django.shortcuts import render
+from datetime import timedelta
+from django.shortcuts import render, get_object_or_404, redirect
 from django.http import JsonResponse, FileResponse
 from django.contrib.auth.decorators import login_required
+from django.contrib import messages
+from django.core.paginator import Paginator
 from django.conf import settings
 from django.utils import timezone
-from datetime import timedelta
 from django.db.models import Avg, Count, Q
-from .models import Product, ScanHistory, FavoriteProduct
 
+from food_health_app.i18n import get_request_lang, t
+from .models import Product, ScanHistory, FavoriteProduct
+from .catalog_data import (
+    CATALOG_PRODUCTS,
+    CATEGORY_DEFAULT_QUERY,
+    EXPLORE_CATEGORIES,
+    search_catalog,
+    search_open_food_facts_live,
+)
 
 
 def home_page_view(request):
@@ -26,17 +36,123 @@ def service_worker_view(request):
     return FileResponse(open(sw_path, 'rb'), content_type='application/javascript')
 
 
-
 @login_required(login_url='login')
 def barcode_search_page_view(request):
     """Renders the HTML page for barcode search and scanner."""
     return render(request, 'products/barcode_search.html')
 
 
+def expiry_watchlist_view(request):
+    """Renders the Expiry Watchlist page for tracking scanned product expiration dates."""
+    return render(request, 'products/expiry_watchlist.html')
 
-from django.shortcuts import render, get_object_or_404, redirect
-from django.contrib import messages
-from django.core.paginator import Paginator
+
+def explore_products_view(request):
+    """
+    Renders the pre-purchase Explore / Browse Products page where users can
+    search Open Food Facts live across global & Indian brands, browse categories,
+    and open product details.
+    """
+    initial_query = request.GET.get('q', '').strip()
+    initial_category = request.GET.get('category', '').strip()
+
+    saved_barcodes = []
+    if request.user.is_authenticated:
+        saved_barcodes = list(
+            FavoriteProduct.objects.filter(user=request.user).values_list('product__barcode', flat=True)
+        )
+
+    return render(request, 'products/explore.html', {
+        'catalog_products': CATALOG_PRODUCTS,
+        'explore_categories': EXPLORE_CATEGORIES,
+        'saved_barcodes': saved_barcodes,
+        'initial_query': initial_query,
+        'initial_category': initial_category,
+    })
+
+
+def explore_catalog_api_view(request):
+    """
+    Live + local fallback product search API for Explore page.
+    Queries Open Food Facts Search API and merges curated local catalog items,
+    gracefully falling back to local catalog if the live API is unavailable.
+    """
+    q = request.GET.get('q', '').strip()
+    category = request.GET.get('category', '').strip()
+    try:
+        page = max(1, int(request.GET.get('page', '1')))
+    except ValueError:
+        page = 1
+    page_size = 24
+
+    # Browse All local catalog when category == 'all' and no search query
+    if category == 'all' and not q:
+        return JsonResponse({
+            'success': True,
+            'source': 'catalog',
+            'live_error': False,
+            'page': 1,
+            'page_size': len(CATALOG_PRODUCTS),
+            'total_count': len(CATALOG_PRODUCTS),
+            'has_more': False,
+            'count': len(CATALOG_PRODUCTS),
+            'query': q,
+            'category': category,
+            'products': CATALOG_PRODUCTS,
+        })
+
+    effective_query = q or CATEGORY_DEFAULT_QUERY.get(category, '')
+    if not effective_query:
+        return JsonResponse({
+            'success': True,
+            'source': 'catalog',
+            'live_error': False,
+            'page': 1,
+            'page_size': page_size,
+            'total_count': 0,
+            'has_more': False,
+            'count': 0,
+            'query': q,
+            'category': category,
+            'products': [],
+        })
+
+    # Local curated catalog matches (included on page 1 for instant Indian/curated coverage)
+    local_matches = search_catalog(query=q, category=category) if page == 1 else []
+    if page == 1 and not q and category:
+        local_matches = search_catalog(query='', category=category)
+
+    live_res = search_open_food_facts_live(effective_query, page=page, page_size=page_size)
+    live_products = live_res['products']
+    live_error = live_res['live_error']
+
+    merged = []
+    seen = set()
+    for item in local_matches:
+        if item['barcode'] not in seen:
+            seen.add(item['barcode'])
+            merged.append(item)
+    for item in live_products:
+        if item['barcode'] not in seen:
+            seen.add(item['barcode'])
+            merged.append(item)
+
+    source = 'catalog_fallback' if live_error else ('live' if live_products else 'catalog')
+    total_count = max(len(merged), live_res['total_count']) if not live_error else len(merged)
+
+    return JsonResponse({
+        'success': True,
+        'source': source,
+        'live_error': live_error,
+        'page': page,
+        'page_size': page_size,
+        'total_count': total_count,
+        'has_more': live_res['has_more'],
+        'count': len(merged),
+        'query': q,
+        'category': category,
+        'products': merged,
+    })
 
 
 @login_required(login_url='login')
@@ -105,26 +221,26 @@ def scan_history_view(request):
 @login_required(login_url='login')
 def delete_scan_history_item_view(request, item_id):
     """Deletes a single scan history record belonging to the logged-in user."""
+    lang = get_request_lang(request)
     if request.method == 'POST':
         item = get_object_or_404(ScanHistory, id=item_id, user=request.user)
         product_name = item.product.product_name
         item.delete()
-        messages.success(request, f"Removed '{product_name}' from your scan history.")
+        messages.success(request, t("messages.history_item_removed", lang, name=product_name))
     return redirect('scan_history')
 
 
 @login_required(login_url='login')
 def clear_scan_history_view(request):
     """Clears all scan history records for the logged-in user."""
+    lang = get_request_lang(request)
     if request.method == 'POST':
         deleted_count, _ = ScanHistory.objects.filter(user=request.user).delete()
         if deleted_count > 0:
-            messages.success(request, "Your entire scan history has been cleared.")
+            messages.success(request, t("messages.history_cleared", lang))
         else:
-            messages.info(request, "Your scan history is already empty.")
+            messages.info(request, t("messages.history_already_empty", lang))
     return redirect('scan_history')
-
-
 
 
 def clean_float(val):
@@ -215,12 +331,13 @@ def barcode_lookup_view(request, barcode):
     3. Save fetched product to PostgreSQL.
     4. Return JSON response with source information and is_saved status.
     """
+    lang = get_request_lang(request)
     product, source = get_or_fetch_product(barcode)
 
     if not product:
         return JsonResponse({
             "success": False,
-            "message": "Product not found"
+            "message": t("messages.product_not_found", lang)
         }, status=404)
 
     is_saved = False
@@ -248,37 +365,36 @@ def barcode_lookup_view(request, barcode):
     })
 
 
-from .models import FavoriteProduct
-
-
 @login_required(login_url='login')
 def toggle_favorite_view(request, barcode):
     """
     Toggles a product in/out of the logged-in user's favorites.
     Accepts POST request. Returns JSON for AJAX or redirects.
     """
+    lang = get_request_lang(request)
     if request.method == 'POST':
         product, _ = get_or_fetch_product(barcode)
         if not product:
             if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or 'application/json' in request.content_type:
-                return JsonResponse({'success': False, 'message': 'Product not found'}, status=404)
-            messages.error(request, "Product not found.")
+                return JsonResponse({'success': False, 'message': t("messages.product_not_found", lang)}, status=404)
+            messages.error(request, t("messages.product_not_found", lang))
             return redirect('barcode_search')
 
         fav = FavoriteProduct.objects.filter(user=request.user, product=product).first()
         if fav:
             fav.delete()
             saved = False
-            msg = f"Removed '{product.product_name}' from saved products."
+            msg = t("messages.fav_removed", lang, name=product.product_name)
         else:
             FavoriteProduct.objects.create(user=request.user, product=product)
             saved = True
-            msg = f"Saved '{product.product_name}' to your products."
+            msg = t("messages.fav_saved", lang, name=product.product_name)
 
         if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or 'application/json' in request.content_type:
             return JsonResponse({
                 'success': True,
                 'saved': saved,
+                'is_saved': saved,
                 'message': msg
             })
 
@@ -365,6 +481,7 @@ def compare_products_view(request):
     """
     Renders side-by-side comparison page for two products given barcode_a and barcode_b.
     """
+    lang = get_request_lang(request)
     barcode_a = request.GET.get('barcode_a', '').strip()
     barcode_b = request.GET.get('barcode_b', '').strip()
 
@@ -375,21 +492,21 @@ def compare_products_view(request):
 
     if barcode_a or barcode_b:
         if not barcode_a or not barcode_b:
-            error_msg = "Please enter both product barcodes to compare."
+            error_msg = t("messages.compare_both_required", lang)
         elif not barcode_a.isdigit() or not barcode_b.isdigit():
-            error_msg = "Barcodes must contain digits only."
+            error_msg = t("messages.compare_digits_only", lang)
         elif barcode_a == barcode_b:
-            error_msg = "Please select two different products to compare."
+            error_msg = t("messages.compare_different", lang)
         else:
             product_a, _ = get_or_fetch_product(barcode_a)
             product_b, _ = get_or_fetch_product(barcode_b)
 
             if not product_a and not product_b:
-                error_msg = f"Neither product found for barcodes '{barcode_a}' and '{barcode_b}'."
+                error_msg = t("messages.compare_neither_found", lang, a=barcode_a, b=barcode_b)
             elif not product_a:
-                error_msg = f"Product A not found for barcode '{barcode_a}'."
+                error_msg = t("messages.compare_a_not_found", lang, a=barcode_a)
             elif not product_b:
-                error_msg = f"Product B not found for barcode '{barcode_b}'."
+                error_msg = t("messages.compare_b_not_found", lang, b=barcode_b)
             else:
                 insights = generate_comparison_insights(product_a, product_b)
 
@@ -409,19 +526,20 @@ def food_insights_view(request):
     Renders the My Food Insights page with summary statistics, average nutrition per 100g on unique products,
     rating doughnut chart data, top 5 most scanned products, and transparent rule-based observations.
     """
+    lang = get_request_lang(request)
     range_param = request.GET.get('range', '30')
     now = timezone.now()
     scans_qs = ScanHistory.objects.filter(user=request.user)
 
     if range_param == '7':
         scans_qs = scans_qs.filter(scanned_at__gte=now - timedelta(days=7))
-        date_range_label = "Last 7 Days"
+        date_range_label = t("insights.range_7", lang)
     elif range_param == 'all':
-        date_range_label = "All Time"
+        date_range_label = t("insights.range_all", lang)
     else:
         range_param = '30'
         scans_qs = scans_qs.filter(scanned_at__gte=now - timedelta(days=30))
-        date_range_label = "Last 30 Days"
+        date_range_label = t("insights.range_30", lang)
 
     total_scans = scans_qs.count()
     analyzed_scans = scans_qs.exclude(analysis_rating='').exclude(analysis_rating__isnull=True).count()
@@ -470,22 +588,24 @@ def food_insights_view(request):
         .order_by('-scan_count')[:5]
     )
 
-    # Rule-Based Smart Insights
-    rule_insights = []
+    # Rule-Based Smart Insights (both localized text and i18n keys for live UI switching)
+    rule_insight_items = []
     if total_scans > 0:
         if avg_sugar is not None and avg_sugar >= 12.0:
-            rule_insights.append("Many of your recently scanned packaged products contain relatively higher sugar per 100g.")
+            rule_insight_items.append({"key": "insights.rule_high_sugar", "text": t("insights.rule_high_sugar", lang)})
         if avg_fiber is not None and avg_fiber < 3.0:
-            rule_insights.append("Your scanned products generally show lower fiber values.")
+            rule_insight_items.append({"key": "insights.rule_low_fiber", "text": t("insights.rule_low_fiber", lang)})
         if avg_protein is not None and avg_protein >= 6.0:
-            rule_insights.append("Several scanned products contain moderate protein values.")
+            rule_insight_items.append({"key": "insights.rule_mod_protein", "text": t("insights.rule_mod_protein", lang)})
         if avg_sat_fat is not None and avg_sat_fat >= 5.0:
-            rule_insights.append("Among the products you scanned, some have notable saturated fat per 100g.")
+            rule_insight_items.append({"key": "insights.rule_high_sat_fat", "text": t("insights.rule_high_sat_fat", lang)})
         if avg_sodium is not None and avg_sodium >= 0.4:
-            rule_insights.append("Some of your scanned products contain higher sodium levels per 100g.")
+            rule_insight_items.append({"key": "insights.rule_high_sodium", "text": t("insights.rule_high_sodium", lang)})
 
-        if not rule_insights:
-            rule_insights.append("Your scanned products show balanced nutrition values across tested categories.")
+        if not rule_insight_items:
+            rule_insight_items.append({"key": "insights.rule_balanced", "text": t("insights.rule_balanced", lang)})
+
+    rule_insights = [item["text"] for item in rule_insight_items]
 
     context = {
         'range_param': range_param,
@@ -505,6 +625,6 @@ def food_insights_view(request):
         'rating_counts': rating_counts,
         'top_scanned_items': top_scanned_items,
         'rule_insights': rule_insights,
+        'rule_insight_items': rule_insight_items,
     }
     return render(request, 'products/food_insights.html', context)
-

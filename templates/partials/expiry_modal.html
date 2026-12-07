@@ -1,0 +1,99 @@
+<!-- Set / Edit Expiry Date Modal -->
+<div id="expiry-tracker-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="expiry-modal-title">
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-6 md:p-7 relative">
+        <button
+            type="button"
+            data-expiry-modal-close
+            data-i18n-title="explore.close_modal"
+            data-i18n-aria-label="explore.close_modal"
+            title="Close"
+            aria-label="Close"
+            class="absolute top-5 right-5 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center cursor-pointer transition-colors"
+        >
+            ✕
+        </button>
+
+        <div class="flex items-center gap-3 mb-4 pr-8">
+            <div class="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-700 text-xl flex items-center justify-center shrink-0">📅</div>
+            <div>
+                <h2 id="expiry-modal-title" class="text-lg font-black text-slate-900" data-i18n="expiry.modal_add_title">Set Product Expiry Date</h2>
+                <p class="text-xs text-slate-500" data-i18n="expiry.modal_subtitle">Retail barcodes don't store expiry dates — pick or enter it below.</p>
+            </div>
+        </div>
+
+        <div id="expiry-gs1-badge" class="hidden mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800" data-i18n="expiry.gs1_detected">
+            ✓ Expiry date auto-detected from GS1 barcode (AI 17). You can verify or adjust it below.
+        </div>
+
+        <div id="expiry-modal-error" class="hidden mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700"></div>
+
+        <form id="expiry-tracker-form" class="space-y-4">
+            <input type="hidden" id="expiry-item-id" value="">
+            <input type="hidden" id="expiry-brand-input" value="">
+
+            <div>
+                <label for="expiry-name-input" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5" data-i18n="expiry.product_name_label">Product Name (Optional)</label>
+                <input
+                    type="text"
+                    id="expiry-name-input"
+                    data-i18n-placeholder="expiry.product_name_placeholder"
+                    placeholder="e.g. Greek Yogurt, Milk, Oats"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 outline-none text-slate-800 text-sm transition-all"
+                />
+            </div>
+
+            <div>
+                <label for="expiry-barcode-input" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5" data-i18n="expiry.barcode_input_label">Barcode</label>
+                <input
+                    type="text"
+                    id="expiry-barcode-input"
+                    data-i18n-placeholder="expiry.barcode_input_placeholder"
+                    placeholder="e.g. 8901262150118"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 outline-none text-slate-800 text-sm font-mono transition-all"
+                />
+            </div>
+
+            <div>
+                <span class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2" data-i18n="expiry.quick_presets_label">Quick Presets</span>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button type="button" data-expiry-quick-days="3" data-i18n="expiry.chip_3_days" class="px-3 py-1.5 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors cursor-pointer">+3 days</button>
+                    <button type="button" data-expiry-quick-days="7" data-i18n="expiry.chip_7_days" class="px-3 py-1.5 rounded-full text-xs font-bold bg-sky-50 text-sky-800 border border-sky-200 hover:bg-sky-100 transition-colors cursor-pointer">+7 days</button>
+                    <button type="button" data-expiry-quick-days="14" data-i18n="expiry.chip_14_days" class="px-3 py-1.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200 hover:bg-indigo-100 transition-colors cursor-pointer">+14 days</button>
+                    <button type="button" data-expiry-quick-months="1" data-i18n="expiry.chip_1_month" class="px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition-colors cursor-pointer">+1 month</button>
+                    <button type="button" data-expiry-quick-months="3" data-i18n="expiry.chip_3_months" class="px-3 py-1.5 rounded-full text-xs font-bold bg-purple-50 text-purple-800 border border-purple-200 hover:bg-purple-100 transition-colors cursor-pointer">+3 months</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label for="expiry-date-input" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5" data-i18n="expiry.expiry_date_label">Expiry Date</label>
+                    <input
+                        type="date"
+                        id="expiry-date-input"
+                        required
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 outline-none text-slate-800 text-sm transition-all"
+                    />
+                </div>
+
+                <div>
+                    <label for="expiry-alert-days" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5" data-i18n="expiry.alert_lead_label">Alert Before</label>
+                    <select id="expiry-alert-days" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-sky-500 outline-none text-slate-800 text-sm cursor-pointer">
+                        <option value="1" data-i18n="expiry.lead_1_day">1 day before</option>
+                        <option value="3" data-i18n="expiry.lead_3_days" selected>3 days before</option>
+                        <option value="7" data-i18n="expiry.lead_7_days">7 days before</option>
+                        <option value="14" data-i18n="expiry.lead_14_days">14 days before</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+                <button type="button" data-expiry-modal-close data-i18n="expiry.cancel_btn" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer">
+                    Cancel
+                </button>
+                <button type="submit" data-i18n="expiry.save_watchlist_btn" class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-md shadow-emerald-600/20 transition-all cursor-pointer">
+                    💾 Save to Watchlist
+                </button>
+            </div>
+        </form>
+    </div>
+</div>

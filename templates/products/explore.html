@@ -1,0 +1,344 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Explore Products - CheckBite AI</title>
+    {% include 'partials/head_common.html' %}
+</head>
+<body data-i18n-page-title="explore.title" class="bg-gradient-to-b from-sky-50/70 via-slate-50 to-slate-100 min-h-screen text-slate-900 font-sans antialiased">
+
+    <div class="max-w-5xl mx-auto px-4 py-6">
+        <!-- Navigation Header -->
+        {% include 'partials/navbar.html' with active_page='explore' %}
+
+        <!-- Page Header -->
+        <header class="text-center mb-8">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold mb-3" data-i18n="explore.badge">
+                🛒 Live Market Product Browser
+            </div>
+            <h1 class="text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight mb-2" data-i18n="explore.heading">Explore Packaged Foods</h1>
+            <p class="text-slate-500 text-sm md:text-base max-w-2xl mx-auto" data-i18n="explore.subtitle">Search millions of real-world products across brands (like Amul, Maggi, Epigamia, Oats, or Paneer) to inspect ingredients and nutrition before you buy.</p>
+        </header>
+
+        {% if messages %}
+            <div class="mb-6 space-y-2">
+                {% for message in messages %}
+                    <div class="px-4 py-3 rounded-xl text-sm font-semibold border {% if message.tags == 'error' %}bg-rose-50 border-rose-200 text-rose-700{% else %}bg-emerald-50 border-emerald-200 text-emerald-700{% endif %}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <!-- Search & Category Browser Card -->
+        <section class="bg-white rounded-3xl border border-slate-200/90 p-6 md:p-8 shadow-sm mb-6">
+            <form id="explore-search-form" class="space-y-5" autocomplete="off">
+                <div class="relative flex items-center gap-2">
+                    <div class="relative flex-1">
+                        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-base pointer-events-none">🔍</span>
+                        <input
+                            type="text"
+                            id="explore-search-input"
+                            value="{{ initial_query }}"
+                            data-i18n-placeholder="explore.search_placeholder"
+                            placeholder="Search products or brands (e.g. Amul, Maggi, Yogurt, Oats, Paneer, Protein Bar)..."
+                            class="w-full pl-11 pr-11 py-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 outline-none text-slate-800 text-sm md:text-base transition-all"
+                        />
+                        <button
+                            type="button"
+                            id="explore-clear-btn"
+                            data-i18n-title="explore.clear_search"
+                            data-i18n-aria-label="explore.clear_search"
+                            title="Clear search"
+                            aria-label="Clear search"
+                            class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-slate-200/80 hover:bg-slate-300 text-slate-600 text-xs font-bold flex items-center justify-center cursor-pointer transition-colors"
+                        >
+                            ✕
+                        </button>
+                    </div>
+                    <button
+                        type="submit"
+                        data-i18n="explore.search_btn"
+                        class="px-6 py-3.5 rounded-2xl font-bold bg-sky-600 text-white hover:bg-sky-700 shadow-md shadow-sky-600/20 active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap text-sm"
+                    >
+                        Search
+                    </button>
+                </div>
+
+                <!-- Popular Market Searches -->
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-xs font-bold text-slate-400 uppercase tracking-wider mr-1" data-i18n="explore.popular_label">Popular:</span>
+                    <button type="button" data-quick-query="yogurt" data-i18n="explore.chip_yogurt" class="explore-quick-chip px-3 py-1.5 rounded-full text-xs font-bold bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 transition-colors cursor-pointer">🥛 Yogurt</button>
+                    <button type="button" data-quick-query="amul" data-i18n="explore.chip_amul" class="explore-quick-chip px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-colors cursor-pointer">🧈 Amul</button>
+                    <button type="button" data-quick-query="maggi" data-i18n="explore.chip_maggi" class="explore-quick-chip px-3 py-1.5 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition-colors cursor-pointer">🍜 Maggi</button>
+                    <button type="button" data-quick-query="oats" data-i18n="explore.chip_oats" class="explore-quick-chip px-3 py-1.5 rounded-full text-xs font-bold bg-lime-50 text-lime-700 border border-lime-200 hover:bg-lime-100 transition-colors cursor-pointer">🌾 Oats</button>
+                    <button type="button" data-quick-query="paneer" data-i18n="explore.chip_paneer" class="explore-quick-chip px-3 py-1.5 rounded-full text-xs font-bold bg-teal-50 text-teal-700 border border-teal-200 hover:bg-teal-100 transition-colors cursor-pointer">🧀 Paneer</button>
+                    <button type="button" data-quick-query="biscuits" data-i18n="explore.chip_biscuits" class="explore-quick-chip px-3 py-1.5 rounded-full text-xs font-bold bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 transition-colors cursor-pointer">🍪 Biscuits</button>
+                    <button type="button" data-quick-query="protein bar" data-i18n="explore.chip_protein_bar" class="explore-quick-chip px-3 py-1.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition-colors cursor-pointer">💪 Protein Bar</button>
+                </div>
+
+                <!-- Broad Blinkit/Zepto-Style Category Cards -->
+                <div class="pt-4 border-t border-slate-100">
+                    <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+                        <span class="text-xs font-bold text-slate-400 uppercase tracking-wider" data-i18n="explore.categories_label">Shop by Category</span>
+                        <button type="button" data-cat-filter="all" data-i18n="explore.cat_all" class="explore-cat-btn px-3 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition-colors cursor-pointer">
+                            Featured Catalog
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
+                        {% for cat in explore_categories %}
+                            <button
+                                type="button"
+                                data-cat-filter="{{ cat.key }}"
+                                data-cat-query="{{ cat.query }}"
+                                class="explore-cat-btn p-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 hover:bg-sky-50 hover:border-sky-300 transition-all text-left flex items-center gap-2.5 cursor-pointer"
+                            >
+                                <span class="w-8 h-8 rounded-xl bg-white border border-slate-200/70 text-lg flex items-center justify-center shrink-0 shadow-xs">{{ cat.emoji }}</span>
+                                <span data-i18n="{{ cat.i18n }}" class="text-xs font-bold text-slate-800 leading-tight">{{ cat.key }}</span>
+                            </button>
+                        {% endfor %}
+                    </div>
+                </div>
+            </form>
+        </section>
+
+        <!-- Live API Fallback / Error Banner -->
+        <div id="explore-api-banner" class="hidden mb-5 p-4 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between flex-wrap gap-3 text-xs font-semibold text-amber-900">
+            <span id="explore-api-banner-text" data-i18n="explore.live_fallback_notice">Live market search is temporarily unavailable — showing offline catalog matches.</span>
+            <button type="button" id="explore-retry-btn" data-i18n="explore.retry_btn" class="px-3.5 py-1.5 rounded-xl font-bold text-white bg-amber-600 hover:bg-amber-700 transition-colors cursor-pointer">
+                🔄 Retry Live Search
+            </button>
+        </div>
+
+        <!-- Results Summary & Quick Result Filters -->
+        <div id="explore-results-controls" class="hidden bg-white rounded-2xl border border-slate-200/80 p-4 mb-5 shadow-xs space-y-3">
+            <div class="flex items-center justify-between flex-wrap gap-3">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <div id="explore-results-summary" class="text-xs md:text-sm font-bold text-slate-700"></div>
+                    <span id="explore-source-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"></span>
+                </div>
+                <button type="button" id="explore-reset-view-btn" data-i18n="explore.clear_filters" class="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer">
+                    Clear Search & Filters
+                </button>
+            </div>
+
+            <!-- Quick Filters (Brand, Nutri-Score, Nutrition Tags) -->
+            <div class="flex items-center gap-2.5 flex-wrap pt-3 border-t border-slate-100">
+                <select id="explore-brand-filter" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700 outline-none focus:border-sky-500 cursor-pointer max-w-[190px]">
+                    <option value="" data-i18n="explore.filter_all_brands">All Brands</option>
+                </select>
+
+                <select id="explore-nutriscore-filter" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700 outline-none focus:border-sky-500 cursor-pointer">
+                    <option value="" data-i18n="explore.filter_all_scores">All Nutri-Scores</option>
+                    <option value="ab" data-i18n="explore.filter_score_ab">Nutri-Score A & B</option>
+                    <option value="a">Nutri-Score A</option>
+                    <option value="b">Nutri-Score B</option>
+                    <option value="c">Nutri-Score C</option>
+                    <option value="d">Nutri-Score D</option>
+                    <option value="e">Nutri-Score E</option>
+                </select>
+
+                <button type="button" data-quick-tag="high_protein" data-i18n="explore.tag_high_protein" class="explore-tag-filter px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-50 text-slate-600 border border-slate-200 hover:bg-sky-50 transition-colors cursor-pointer">High Protein</button>
+                <button type="button" data-quick-tag="no_added_sugar" data-i18n="explore.tag_no_added_sugar" class="explore-tag-filter px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-50 text-slate-600 border border-slate-200 hover:bg-emerald-50 transition-colors cursor-pointer">No Added Sugar</button>
+            </div>
+        </div>
+
+        <!-- Loading Skeleton Grid -->
+        <div id="explore-skeleton-grid" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+            {% for _ in "123456" %}
+                <div class="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-sm animate-pulse space-y-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-16 h-16 rounded-2xl bg-slate-200 shrink-0"></div>
+                        <div class="flex-1 space-y-2">
+                            <div class="h-3 bg-slate-200 rounded w-1/2"></div>
+                            <div class="h-4 bg-slate-200 rounded w-5/6"></div>
+                        </div>
+                    </div>
+                    <div class="h-3 bg-slate-100 rounded w-full"></div>
+                    <div class="flex gap-2">
+                        <div class="h-5 bg-slate-100 rounded w-16"></div>
+                        <div class="h-5 bg-slate-100 rounded w-20"></div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+        <!-- Initial Prompt Empty State -->
+        <div id="explore-initial-state" class="bg-white rounded-3xl border border-slate-200/90 p-10 md:p-12 text-center shadow-sm mb-8">
+            <div class="w-16 h-16 rounded-3xl bg-sky-100 text-sky-600 text-3xl flex items-center justify-center mx-auto mb-4">🛒</div>
+            <h2 class="text-xl md:text-2xl font-extrabold text-slate-900 mb-2" data-i18n="explore.initial_title">Search Millions of Market Products</h2>
+            <p class="text-slate-500 text-sm max-w-lg mx-auto mb-6 leading-relaxed" data-i18n="explore.initial_desc">
+                Type any product or brand name (like Amul, Maggi, Yogurt, Oats, or Protein Bar) or pick a category above to compare ingredients and nutrition before buying.
+            </p>
+            <div class="flex items-center justify-center gap-3 flex-wrap">
+                <button type="button" data-quick-query="yogurt" data-i18n="explore.try_yogurt" class="explore-quick-chip px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 shadow-md shadow-sky-600/20 transition-all cursor-pointer">
+                    🥛 Try "Yogurt" Across Brands
+                </button>
+                <button type="button" id="explore-browse-all-btn" data-i18n="explore.browse_all_btn" class="px-5 py-2.5 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer">
+                    Browse Featured Catalog
+                </button>
+            </div>
+        </div>
+
+        <!-- No Matching Products Empty State -->
+        <div id="explore-empty-state" class="hidden bg-white rounded-3xl border border-slate-200/90 p-10 md:p-12 text-center shadow-sm mb-8">
+            <div class="w-16 h-16 rounded-3xl bg-amber-100 text-amber-600 text-3xl flex items-center justify-center mx-auto mb-4">🔍</div>
+            <h2 class="text-xl md:text-2xl font-extrabold text-slate-900 mb-2" data-i18n="explore.no_results_title">No Matching Products Found</h2>
+            <p id="explore-no-results-desc" class="text-slate-500 text-sm max-w-md mx-auto mb-6"></p>
+            <button type="button" id="explore-empty-clear-btn" data-i18n="explore.clear_search" class="px-6 py-3 rounded-xl text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 shadow-md shadow-sky-600/20 transition-all cursor-pointer">
+                Clear Search
+            </button>
+        </div>
+
+        <!-- Multi-Brand Product Results Grid -->
+        <div id="explore-results-grid" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6"></div>
+
+        <!-- Load More Pagination Button -->
+        <div id="explore-load-more-wrap" class="hidden text-center mb-8">
+            <button type="button" id="explore-load-more-btn" data-i18n="explore.load_more" class="px-7 py-3 rounded-2xl text-xs sm:text-sm font-bold text-sky-700 bg-white border border-sky-200 hover:bg-sky-50 shadow-sm transition-all cursor-pointer">
+                Load More Products ↓
+            </button>
+        </div>
+
+        <!-- Product Detail Modal -->
+        <div id="explore-detail-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="modal-product-name">
+            <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 md:p-8 relative">
+                <!-- Close Button -->
+                <button
+                    type="button"
+                    id="modal-close-btn"
+                    data-i18n-title="explore.close_modal"
+                    data-i18n-aria-label="explore.close_modal"
+                    title="Close"
+                    aria-label="Close"
+                    class="absolute top-5 right-5 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm flex items-center justify-center cursor-pointer transition-colors"
+                >
+                    ✕
+                </button>
+
+                <!-- Modal Header -->
+                <div class="flex items-start gap-4 pr-10 pb-5 mb-5 border-b border-slate-100">
+                    <div class="w-20 h-20 rounded-2xl bg-slate-50 border border-slate-200/80 overflow-hidden flex items-center justify-center shrink-0">
+                        <img id="modal-product-img" src="" alt="" class="hidden w-full h-full object-contain p-1">
+                        <span id="modal-emoji" class="text-3xl"></span>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap mb-1.5">
+                            <span id="modal-brand" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-sky-100 text-sky-800"></span>
+                            <span id="modal-pack-size" class="hidden px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700"></span>
+                            <span id="modal-nutriscore" class="hidden px-2.5 py-0.5 rounded-full text-xs font-black uppercase border"></span>
+                        </div>
+                        <h2 id="modal-product-name" class="text-xl md:text-2xl font-black text-slate-900 leading-snug"></h2>
+                        <div class="text-xs text-slate-400 font-mono mt-1">
+                            <span data-i18n="common.barcode_label">Barcode:</span>
+                            <span id="modal-barcode" class="font-bold text-slate-700"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Summary, Allergens & Tags -->
+                <div class="mb-5 space-y-3">
+                    <p id="modal-summary" class="hidden text-sm text-slate-700 leading-relaxed bg-slate-50 border border-slate-200/80 rounded-2xl p-4 font-medium"></p>
+                    <div id="modal-allergens-wrap" class="hidden p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-800">
+                        <span data-i18n="explore.allergens_label">Allergens:</span>
+                        <span id="modal-allergens" class="font-semibold"></span>
+                    </div>
+                    <div id="modal-tags" class="flex items-center gap-2 flex-wrap"></div>
+                </div>
+
+                <!-- Nutrition Facts Grid -->
+                <div class="mb-5">
+                    <h3 class="text-xs font-black text-slate-900 uppercase tracking-wider mb-3" data-i18n="scanner.nutrition_title">Nutrition per 100g</h3>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-center">
+                            <div class="text-[11px] font-bold text-slate-400 uppercase" data-i18n="nutrients.calories">Calories</div>
+                            <div id="modal-val-calories" class="text-base font-black text-slate-900 mt-0.5"></div>
+                        </div>
+                        <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-center">
+                            <div class="text-[11px] font-bold text-slate-400 uppercase" data-i18n="nutrients.protein">Protein</div>
+                            <div id="modal-val-protein" class="text-base font-black text-slate-900 mt-0.5"></div>
+                        </div>
+                        <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-center">
+                            <div class="text-[11px] font-bold text-slate-400 uppercase" data-i18n="nutrients.carbohydrates">Carbohydrates</div>
+                            <div id="modal-val-carbs" class="text-base font-black text-slate-900 mt-0.5"></div>
+                        </div>
+                        <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-center">
+                            <div class="text-[11px] font-bold text-slate-400 uppercase" data-i18n="nutrients.fat">Total Fat</div>
+                            <div id="modal-val-fat" class="text-base font-black text-slate-900 mt-0.5"></div>
+                        </div>
+                        <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-center">
+                            <div class="text-[11px] font-bold text-slate-400 uppercase" data-i18n="nutrients.saturated_fat">Saturated Fat</div>
+                            <div id="modal-val-sat-fat" class="text-base font-black text-slate-900 mt-0.5"></div>
+                        </div>
+                        <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-center">
+                            <div class="text-[11px] font-bold text-slate-400 uppercase" data-i18n="nutrients.sugar">Sugar</div>
+                            <div id="modal-val-sugar" class="text-base font-black text-slate-900 mt-0.5"></div>
+                        </div>
+                        <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-center">
+                            <div class="text-[11px] font-bold text-slate-400 uppercase" data-i18n="nutrients.fiber">Fiber</div>
+                            <div id="modal-val-fiber" class="text-base font-black text-slate-900 mt-0.5"></div>
+                        </div>
+                        <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-center">
+                            <div class="text-[11px] font-bold text-slate-400 uppercase" data-i18n="nutrients.sodium">Sodium</div>
+                            <div id="modal-val-sodium" class="text-base font-black text-slate-900 mt-0.5"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ingredients -->
+                <div class="mb-6">
+                    <h3 class="text-xs font-black text-slate-900 uppercase tracking-wider mb-2" data-i18n="scanner.ingredients_title">Ingredients</h3>
+                    <div id="modal-ingredients" class="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 text-xs sm:text-sm text-slate-700 leading-relaxed max-h-36 overflow-y-auto"></div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex items-center justify-between flex-wrap gap-3 pt-4 border-t border-slate-100">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <a id="modal-analyze-link" href="#" data-i18n="explore.action_analyze" class="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-sky-600 to-emerald-600 hover:from-sky-700 hover:to-emerald-700 shadow-md shadow-sky-600/20 transition-all">
+                            ✨ Analyze with AI
+                        </a>
+                        <a id="modal-compare-link" href="#" data-i18n="explore.action_compare" class="px-3.5 py-2.5 rounded-xl text-xs font-bold text-purple-700 bg-purple-50 border border-purple-200 hover:bg-purple-100 transition-colors">
+                            ⚖️ Compare
+                        </a>
+                        <button type="button" id="modal-track-expiry-btn" data-i18n="explore.add_to_expiry" class="px-3.5 py-2.5 rounded-xl text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 transition-colors cursor-pointer">
+                            📅 Add to Expiry Watchlist
+                        </button>
+                        {% if user.is_authenticated %}
+                            <button type="button" id="modal-save-btn" class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition-colors cursor-pointer">
+                                ☆ Save Product
+                            </button>
+                        {% else %}
+                            <a href="{% url 'login' %}?next={% url 'explore_products' %}" data-i18n="explore.login_to_save" class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition-colors">
+                                ☆ Login to Save
+                            </a>
+                        {% endif %}
+                    </div>
+
+                    <button type="button" id="modal-footer-close-btn" data-i18n="explore.close_modal" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Multi-column Footer -->
+        {% include 'partials/footer.html' with active_page='explore' %}
+    </div>
+
+    {% include 'partials/expiry_modal.html' %}
+
+    <!-- Safe Catalog & State JSON -->
+    {{ catalog_products|json_script:"explore-catalog-data" }}
+    {{ saved_barcodes|json_script:"explore-saved-barcodes" }}
+    <script>
+        window.EXPLORE_INIT = {
+            initialQuery: "{{ initial_query|escapejs }}",
+            initialCategory: "{{ initial_category|escapejs }}",
+            isAuthenticated: {{ user.is_authenticated|yesno:"true,false" }}
+        };
+    </script>
+    <script src="{% static 'js/expiry_tracker.js' %}?v=1.0"></script>
+    <script src="{% static 'js/explore.js' %}?v=3.0"></script>
+    <script src="{% static 'js/pwa_register.js' %}"></script>
+</body>
+</html>

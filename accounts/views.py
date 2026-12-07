@@ -1,14 +1,23 @@
+from datetime import timedelta
 from django.shortcuts import render, redirect
 from django.contrib.auth import login, logout, authenticate
 from django.contrib.auth.models import User
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.utils import timezone
+from django.db.models.functions import TruncDate
+from django.db.models import Count, Q
+
+from food_health_app.i18n import get_request_lang, t
+from products.models import ScanHistory
 
 
 def signup_view(request):
     """Handles new user registration."""
     if request.user.is_authenticated:
         return redirect('dashboard')
+
+    lang = get_request_lang(request)
 
     if request.method == 'POST':
         username = request.POST.get('username', '').strip()
@@ -18,27 +27,27 @@ def signup_view(request):
 
         # Input Validations
         if not username or not email or not password or not confirm_password:
-            messages.error(request, "All fields are required.")
+            messages.error(request, t("messages.all_fields_required", lang))
             return render(request, 'accounts/signup.html', {'username': username, 'email': email})
 
         if password != confirm_password:
-            messages.error(request, "Passwords do not match.")
+            messages.error(request, t("messages.passwords_mismatch", lang))
             return render(request, 'accounts/signup.html', {'username': username, 'email': email})
 
         if User.objects.filter(username=username).exists():
-            messages.error(request, "Username already taken. Please choose another.")
+            messages.error(request, t("messages.username_taken", lang))
             return render(request, 'accounts/signup.html', {'username': username, 'email': email})
 
         if User.objects.filter(email=email).exists():
-            messages.error(request, "An account with this email already exists.")
+            messages.error(request, t("messages.email_exists", lang))
             return render(request, 'accounts/signup.html', {'username': username, 'email': email})
 
         # Create new user securely (User.objects.create_user handles PBKDF2 hashing)
         user = User.objects.create_user(username=username, email=email, password=password)
-        
+
         # Log in automatically after registration & redirect to dashboard
         login(request, user)
-        messages.success(request, f"Welcome {username}! Your account was created successfully.")
+        messages.success(request, t("messages.signup_welcome", lang, username=username))
         return redirect('dashboard')
 
     return render(request, 'accounts/signup.html')
@@ -49,25 +58,27 @@ def login_view(request):
     if request.user.is_authenticated:
         return redirect('dashboard')
 
+    lang = get_request_lang(request)
+
     if request.method == 'POST':
         username = request.POST.get('username', '').strip()
         password = request.POST.get('password', '')
 
         if not username or not password:
-            messages.error(request, "Please enter both username and password.")
+            messages.error(request, t("messages.enter_credentials", lang))
             return render(request, 'accounts/login.html', {'username': username})
 
         user = authenticate(request, username=username, password=password)
 
         if user is not None:
             login(request, user)
-            messages.success(request, f"Welcome back, {user.username}!")
+            messages.success(request, t("messages.login_welcome", lang, username=user.username))
             next_url = request.GET.get('next', '').strip()
             if not next_url:
                 next_url = 'dashboard'
             return redirect(next_url)
         else:
-            messages.error(request, "Invalid username or password.")
+            messages.error(request, t("messages.invalid_credentials", lang))
             return render(request, 'accounts/login.html', {'username': username})
 
     return render(request, 'accounts/login.html')
@@ -75,16 +86,10 @@ def login_view(request):
 
 def logout_view(request):
     """Logs the user out and redirects to public home page."""
+    lang = get_request_lang(request)
     logout(request)
-    messages.info(request, "You have been logged out.")
+    messages.info(request, t("messages.logged_out", lang))
     return redirect('home')
-
-
-from datetime import timedelta
-from django.utils import timezone
-from django.db.models.functions import TruncDate
-from django.db.models import Count, Q
-from products.models import ScanHistory
 
 
 @login_required(login_url='login')
@@ -164,13 +169,12 @@ def dashboard_view(request):
     })
 
 
-
-
 @login_required(login_url='login')
 def profile_view(request):
     """Allows authenticated users to view and update their health profile."""
     profile = request.user.profile
     errors = {}
+    lang = get_request_lang(request)
 
     if request.method == 'POST':
         age_str = request.POST.get('age', '').strip()
@@ -184,36 +188,36 @@ def profile_view(request):
             try:
                 val = int(age_str)
                 if val <= 0 or val > 120:
-                    errors['age'] = "Please enter a valid age between 1 and 120."
+                    errors['age'] = t("messages.err_age_range", lang)
                 else:
                     parsed_age = val
             except ValueError:
-                errors['age'] = "Age must be a valid positive number."
+                errors['age'] = t("messages.err_age_number", lang)
 
         parsed_height = None
         if height_str:
             try:
                 val = float(height_str)
                 if val <= 0 or val > 300:
-                    errors['height_cm'] = "Height must be a positive number."
+                    errors['height_cm'] = t("messages.err_height_range", lang)
                 else:
                     parsed_height = val
             except ValueError:
-                errors['height_cm'] = "Height must be a valid number."
+                errors['height_cm'] = t("messages.err_height_number", lang)
 
         parsed_weight = None
         if weight_str:
             try:
                 val = float(weight_str)
                 if val <= 0 or val > 500:
-                    errors['weight_kg'] = "Weight must be a positive number."
+                    errors['weight_kg'] = t("messages.err_weight_range", lang)
                 else:
                     parsed_weight = val
             except ValueError:
-                errors['weight_kg'] = "Weight must be a valid number."
+                errors['weight_kg'] = t("messages.err_weight_number", lang)
 
         if errors:
-            messages.error(request, "Please correct the errors highlighted below.")
+            messages.error(request, t("messages.fix_errors_below", lang))
             return render(request, 'accounts/profile.html', {
                 'profile': profile,
                 'errors': errors,
@@ -233,8 +237,7 @@ def profile_view(request):
         profile.other_health_notes = request.POST.get('other_health_notes', '').strip()
         profile.save()
 
-        messages.success(request, "Profile updated successfully.")
+        messages.success(request, t("messages.profile_updated", lang))
         return redirect('profile')
 
     return render(request, 'accounts/profile.html', {'profile': profile})
-

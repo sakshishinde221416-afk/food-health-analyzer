@@ -2,70 +2,24 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Compare Products - CheckBite AI</title>
-
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-
+    {% include 'partials/head_common.html' %}
     <!-- Chart.js CDN -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-
-    <!-- External CSS -->
-    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=5.0">
-
-    <!-- Favicon & PWA Icons -->
-    <link rel="shortcut icon" type="image/png" href="{% static 'images/favicon.png' %}">
-    <link rel="icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}">
-    <meta name="theme-color" content="#0066cc">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="CheckBite AI">
-    <link rel="manifest" href="{% static 'manifest.json' %}">
-    <link rel="apple-touch-icon" href="{% static 'icons/icon-192.png' %}">
 </head>
-<body class="bg-gradient-to-b from-sky-50/70 via-slate-50 to-slate-100 min-h-screen text-slate-900 font-sans antialiased">
+<body data-i18n-page-title="compare.title" class="bg-gradient-to-b from-sky-50/70 via-slate-50 to-slate-100 min-h-screen text-slate-900 font-sans antialiased">
 
     <div class="max-w-5xl mx-auto px-4 py-6">
         <!-- Navigation Header -->
-        <nav class="bg-white/90 backdrop-blur-md border border-slate-200/80 rounded-2xl px-6 py-3.5 mb-8 shadow-sm flex items-center justify-between flex-wrap gap-4">
-            <a href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'home' %}{% endif %}" class="flex items-center gap-2.5 group text-decoration-none">
-                <img src="{% static 'images/favicon.png' %}" alt="CheckBite AI Logo" class="w-8 h-8 md:w-9 md:h-9 rounded-xl object-contain shadow-md shadow-sky-500/20 group-hover:scale-105 transition-transform">
-                <span class="text-lg md:text-xl font-black text-slate-900 tracking-tight">CheckBite <span class="text-sky-600">AI</span></span>
-            </a>
-
-            <div class="flex items-center gap-1.5 flex-wrap">
-                {% if user.is_authenticated %}
-                    <a href="{% url 'dashboard' %}" class="px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors">Dashboard</a>
-                    <a href="{% url 'barcode_search' %}" class="px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors">Scan Product</a>
-                    <a href="{% url 'compare_products' %}" class="px-3.5 py-2 rounded-xl text-sm font-bold text-sky-600 bg-sky-50 border border-sky-200">Compare</a>
-                    <a href="{% url 'saved_products' %}" class="px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors">Saved</a>
-                    <a href="{% url 'food_insights' %}" class="px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors">Insights</a>
-                    <a href="{% url 'scan_history' %}" class="px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors">History</a>
-                    <a href="{% url 'profile' %}" class="px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors">Profile</a>
-                    <a href="{% url 'logout' %}" class="px-3.5 py-2 rounded-xl text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 hover:bg-rose-100 transition-colors">Logout ({{ user.username }})</a>
-                {% else %}
-                    <a href="{% url 'home' %}" class="px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors">Home</a>
-                    <a href="{% url 'login' %}" class="px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors">Login</a>
-                    <a href="{% url 'signup' %}" class="px-4 py-2 rounded-xl text-sm font-bold text-white bg-sky-600 hover:bg-sky-700 shadow-md shadow-sky-600/20 transition-all">Sign Up</a>
-                {% endif %}
-            </div>
-        </nav>
+        {% include 'partials/navbar.html' with active_page='compare' %}
 
         <!-- Page Header -->
         <header class="text-center mb-8">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-100 text-purple-700 text-xs font-bold mb-3">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-100 text-purple-700 text-xs font-bold mb-3" data-i18n="compare.badge">
                 ⚖️ Side-by-Side Nutritional Comparison
             </div>
-            <h1 class="text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight mb-2">Compare 2 Products</h1>
-            <p class="text-slate-500 text-sm md:text-base max-w-xl mx-auto">Compare two packaged foods side-by-side to understand nutritional trade-offs and receive AI recommendations.</p>
+            <h1 class="text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight mb-2" data-i18n="compare.heading">Compare 2 Products</h1>
+            <p class="text-slate-500 text-sm md:text-base max-w-xl mx-auto" data-i18n="compare.subtitle">Compare two packaged foods side-by-side to understand nutritional trade-offs and receive AI recommendations.</p>
         </header>
 
         {% if messages %}
@@ -83,11 +37,12 @@
             <form method="GET" action="{% url 'compare_products' %}" class="compare-form" autocomplete="off">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div class="form-group">
-                        <label for="barcode_a" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Product A Barcode</label>
+                        <label for="barcode_a" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2" data-i18n="compare.product_a_label">Product A Barcode</label>
                         <input 
                             type="text" 
                             id="barcode_a" 
                             name="barcode_a" 
+                            data-i18n-placeholder="compare.product_a_placeholder"
                             class="input-field w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 outline-none text-slate-800 text-sm transition-all" 
                             value="{{ barcode_a|default:'' }}" 
                             placeholder="e.g. 3017620422003" 
@@ -95,11 +50,12 @@
                         />
                     </div>
                     <div class="form-group">
-                        <label for="barcode_b" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Product B Barcode</label>
+                        <label for="barcode_b" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2" data-i18n="compare.product_b_label">Product B Barcode</label>
                         <input 
                             type="text" 
                             id="barcode_b" 
                             name="barcode_b" 
+                            data-i18n-placeholder="compare.product_b_placeholder"
                             class="input-field w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 outline-none text-slate-800 text-sm transition-all" 
                             value="{{ barcode_b|default:'' }}" 
                             placeholder="e.g. 7622210449283" 
@@ -107,7 +63,7 @@
                         />
                     </div>
                 </div>
-                <button type="submit" class="btn-primary full-width w-full mt-4 py-3.5 rounded-xl font-bold bg-sky-600 text-white hover:bg-sky-700 shadow-md shadow-sky-600/20 active:scale-[0.98] transition-all cursor-pointer text-sm">
+                <button type="submit" data-i18n="compare.submit_btn" class="btn-primary full-width w-full mt-4 py-3.5 rounded-xl font-bold bg-sky-600 text-white hover:bg-sky-700 shadow-md shadow-sky-600/20 active:scale-[0.98] transition-all cursor-pointer text-sm">
                     ⚖️ Compare Products
                 </button>
             </form>
@@ -124,76 +80,90 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
                 <!-- Product A Card -->
                 <div class="card compare-prod-card compare-prod-a bg-white rounded-3xl border-2 border-sky-200 p-6 shadow-sm">
-                    <span class="inline-block px-3 py-1 rounded-full text-xs font-black bg-sky-100 text-sky-700 uppercase tracking-wider mb-2">Product A</span>
+                    <span class="inline-block px-3 py-1 rounded-full text-xs font-black bg-sky-100 text-sky-700 uppercase tracking-wider mb-2" data-i18n="compare.product_a_badge">Product A</span>
                     <h3 class="product-title text-xl font-extrabold text-slate-900 mt-1">{{ product_a.product_name }}</h3>
-                    <div class="product-brand text-slate-500 text-sm font-medium mt-1">Brand: {{ product_a.brand|default:"Not available" }}</div>
-                    <div class="meta-item text-xs text-slate-400 font-mono mt-2">Barcode: <span class="font-bold text-slate-700">{{ product_a.barcode }}</span></div>
+                    <div class="product-brand text-slate-500 text-sm font-medium mt-1">
+                        <span data-i18n="common.brand_label">Brand:</span>
+                        {% if product_a.brand %}
+                            <span>{{ product_a.brand }}</span>
+                        {% else %}
+                            <span data-i18n="common.not_available">Not available</span>
+                        {% endif %}
+                    </div>
+                    <div class="meta-item text-xs text-slate-400 font-mono mt-2"><span data-i18n="common.barcode_label">Barcode:</span> <span class="font-bold text-slate-700">{{ product_a.barcode }}</span></div>
                 </div>
 
                 <!-- Product B Card -->
                 <div class="card compare-prod-card compare-prod-b bg-white rounded-3xl border-2 border-purple-200 p-6 shadow-sm">
-                    <span class="inline-block px-3 py-1 rounded-full text-xs font-black bg-purple-100 text-purple-700 uppercase tracking-wider mb-2">Product B</span>
+                    <span class="inline-block px-3 py-1 rounded-full text-xs font-black bg-purple-100 text-purple-700 uppercase tracking-wider mb-2" data-i18n="compare.product_b_badge">Product B</span>
                     <h3 class="product-title text-xl font-extrabold text-slate-900 mt-1">{{ product_b.product_name }}</h3>
-                    <div class="product-brand text-slate-500 text-sm font-medium mt-1">Brand: {{ product_b.brand|default:"Not available" }}</div>
-                    <div class="meta-item text-xs text-slate-400 font-mono mt-2">Barcode: <span class="font-bold text-slate-700">{{ product_b.barcode }}</span></div>
+                    <div class="product-brand text-slate-500 text-sm font-medium mt-1">
+                        <span data-i18n="common.brand_label">Brand:</span>
+                        {% if product_b.brand %}
+                            <span>{{ product_b.brand }}</span>
+                        {% else %}
+                            <span data-i18n="common.not_available">Not available</span>
+                        {% endif %}
+                    </div>
+                    <div class="meta-item text-xs text-slate-400 font-mono mt-2"><span data-i18n="common.barcode_label">Barcode:</span> <span class="font-bold text-slate-700">{{ product_b.barcode }}</span></div>
                 </div>
             </div>
 
             <!-- Comparison Table -->
             <div class="card section-card bg-white rounded-3xl border border-slate-200/90 p-6 md:p-8 shadow-sm mb-8">
                 <div class="border-b border-slate-100 pb-4 mb-4">
-                    <h2 class="text-lg md:text-xl font-black text-slate-900">Nutrition Comparison (per 100g)</h2>
+                    <h2 class="text-lg md:text-xl font-black text-slate-900" data-i18n="compare.table_title">Nutrition Comparison (per 100g)</h2>
                 </div>
 
                 <div class="overflow-x-auto">
                     <table class="compare-table w-full text-left text-sm border-collapse">
                         <thead>
                             <tr class="border-b border-slate-200 text-xs font-extrabold text-slate-400 uppercase tracking-wider">
-                                <th class="py-3 px-4">Nutrient</th>
+                                <th class="py-3 px-4" data-i18n="nutrients.nutrient">Nutrient</th>
                                 <th class="py-3 px-4 text-sky-700">{{ product_a.product_name }} (A)</th>
                                 <th class="py-3 px-4 text-purple-700">{{ product_b.product_name }} (B)</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 text-slate-700 font-medium">
                             <tr class="hover:bg-slate-50 transition-colors">
-                                <td class="py-3 px-4 font-bold text-slate-900">Calories</td>
-                                <td class="py-3 px-4">{% if product_a.calories is not None %}{{ product_a.calories }} kcal{% else %}N/A{% endif %}</td>
-                                <td class="py-3 px-4">{% if product_b.calories is not None %}{{ product_b.calories }} kcal{% else %}N/A{% endif %}</td>
+                                <td class="py-3 px-4 font-bold text-slate-900" data-i18n="nutrients.calories">Calories</td>
+                                <td class="py-3 px-4">{% if product_a.calories is not None %}{{ product_a.calories }} kcal{% else %}<span data-i18n="common.na">N/A</span>{% endif %}</td>
+                                <td class="py-3 px-4">{% if product_b.calories is not None %}{{ product_b.calories }} kcal{% else %}<span data-i18n="common.na">N/A</span>{% endif %}</td>
                             </tr>
                             <tr class="hover:bg-slate-50 transition-colors">
-                                <td class="py-3 px-4 font-bold text-slate-900">Protein</td>
-                                <td class="py-3 px-4">{% if product_a.protein is not None %}{{ product_a.protein }} g{% else %}N/A{% endif %}</td>
-                                <td class="py-3 px-4">{% if product_b.protein is not None %}{{ product_b.protein }} g{% else %}N/A{% endif %}</td>
+                                <td class="py-3 px-4 font-bold text-slate-900" data-i18n="nutrients.protein">Protein</td>
+                                <td class="py-3 px-4">{% if product_a.protein is not None %}{{ product_a.protein }} g{% else %}<span data-i18n="common.na">N/A</span>{% endif %}</td>
+                                <td class="py-3 px-4">{% if product_b.protein is not None %}{{ product_b.protein }} g{% else %}<span data-i18n="common.na">N/A</span>{% endif %}</td>
                             </tr>
                             <tr class="hover:bg-slate-50 transition-colors">
-                                <td class="py-3 px-4 font-bold text-slate-900">Carbohydrates</td>
-                                <td class="py-3 px-4">{% if product_a.carbohydrates is not None %}{{ product_a.carbohydrates }} g{% else %}N/A{% endif %}</td>
-                                <td class="py-3 px-4">{% if product_b.carbohydrates is not None %}{{ product_b.carbohydrates }} g{% else %}N/A{% endif %}</td>
+                                <td class="py-3 px-4 font-bold text-slate-900" data-i18n="nutrients.carbohydrates">Carbohydrates</td>
+                                <td class="py-3 px-4">{% if product_a.carbohydrates is not None %}{{ product_a.carbohydrates }} g{% else %}<span data-i18n="common.na">N/A</span>{% endif %}</td>
+                                <td class="py-3 px-4">{% if product_b.carbohydrates is not None %}{{ product_b.carbohydrates }} g{% else %}<span data-i18n="common.na">N/A</span>{% endif %}</td>
                             </tr>
                             <tr class="hover:bg-slate-50 transition-colors">
-                                <td class="py-3 px-4 font-bold text-slate-900">Total Fat</td>
-                                <td class="py-3 px-4">{% if product_a.fat is not None %}{{ product_a.fat }} g{% else %}N/A{% endif %}</td>
-                                <td class="py-3 px-4">{% if product_b.fat is not None %}{{ product_b.fat }} g{% else %}N/A{% endif %}</td>
+                                <td class="py-3 px-4 font-bold text-slate-900" data-i18n="nutrients.fat">Total Fat</td>
+                                <td class="py-3 px-4">{% if product_a.fat is not None %}{{ product_a.fat }} g{% else %}<span data-i18n="common.na">N/A</span>{% endif %}</td>
+                                <td class="py-3 px-4">{% if product_b.fat is not None %}{{ product_b.fat }} g{% else %}<span data-i18n="common.na">N/A</span>{% endif %}</td>
                             </tr>
                             <tr class="hover:bg-slate-50 transition-colors">
-                                <td class="py-3 px-4 font-bold text-slate-900">Saturated Fat</td>
-                                <td class="py-3 px-4">{% if product_a.saturated_fat is not None %}{{ product_a.saturated_fat }} g{% else %}N/A{% endif %}</td>
-                                <td class="py-3 px-4">{% if product_b.saturated_fat is not None %}{{ product_b.saturated_fat }} g{% else %}N/A{% endif %}</td>
+                                <td class="py-3 px-4 font-bold text-slate-900" data-i18n="nutrients.saturated_fat">Saturated Fat</td>
+                                <td class="py-3 px-4">{% if product_a.saturated_fat is not None %}{{ product_a.saturated_fat }} g{% else %}<span data-i18n="common.na">N/A</span>{% endif %}</td>
+                                <td class="py-3 px-4">{% if product_b.saturated_fat is not None %}{{ product_b.saturated_fat }} g{% else %}<span data-i18n="common.na">N/A</span>{% endif %}</td>
                             </tr>
                             <tr class="hover:bg-slate-50 transition-colors">
-                                <td class="py-3 px-4 font-bold text-slate-900">Sugar</td>
-                                <td class="py-3 px-4">{% if product_a.sugar is not None %}{{ product_a.sugar }} g{% else %}N/A{% endif %}</td>
-                                <td class="py-3 px-4">{% if product_b.sugar is not None %}{{ product_b.sugar }} g{% else %}N/A{% endif %}</td>
+                                <td class="py-3 px-4 font-bold text-slate-900" data-i18n="nutrients.sugar">Sugar</td>
+                                <td class="py-3 px-4">{% if product_a.sugar is not None %}{{ product_a.sugar }} g{% else %}<span data-i18n="common.na">N/A</span>{% endif %}</td>
+                                <td class="py-3 px-4">{% if product_b.sugar is not None %}{{ product_b.sugar }} g{% else %}<span data-i18n="common.na">N/A</span>{% endif %}</td>
                             </tr>
                             <tr class="hover:bg-slate-50 transition-colors">
-                                <td class="py-3 px-4 font-bold text-slate-900">Fiber</td>
-                                <td class="py-3 px-4">{% if product_a.fiber is not None %}{{ product_a.fiber }} g{% else %}N/A{% endif %}</td>
-                                <td class="py-3 px-4">{% if product_b.fiber is not None %}{{ product_b.fiber }} g{% else %}N/A{% endif %}</td>
+                                <td class="py-3 px-4 font-bold text-slate-900" data-i18n="nutrients.fiber">Fiber</td>
+                                <td class="py-3 px-4">{% if product_a.fiber is not None %}{{ product_a.fiber }} g{% else %}<span data-i18n="common.na">N/A</span>{% endif %}</td>
+                                <td class="py-3 px-4">{% if product_b.fiber is not None %}{{ product_b.fiber }} g{% else %}<span data-i18n="common.na">N/A</span>{% endif %}</td>
                             </tr>
                             <tr class="hover:bg-slate-50 transition-colors">
-                                <td class="py-3 px-4 font-bold text-slate-900">Sodium</td>
-                                <td class="py-3 px-4">{% if product_a.sodium is not None %}{{ product_a.sodium }} mg{% else %}N/A{% endif %}</td>
-                                <td class="py-3 px-4">{% if product_b.sodium is not None %}{{ product_b.sodium }} mg{% else %}N/A{% endif %}</td>
+                                <td class="py-3 px-4 font-bold text-slate-900" data-i18n="nutrients.sodium">Sodium</td>
+                                <td class="py-3 px-4">{% if product_a.sodium is not None %}{{ product_a.sodium }} mg{% else %}<span data-i18n="common.na">N/A</span>{% endif %}</td>
+                                <td class="py-3 px-4">{% if product_b.sodium is not None %}{{ product_b.sodium }} mg{% else %}<span data-i18n="common.na">N/A</span>{% endif %}</td>
                             </tr>
                         </tbody>
                     </table>
@@ -203,19 +173,27 @@
             <!-- Side-by-Side Ingredients Comparison -->
             <div class="card section-card bg-white rounded-3xl border border-slate-200/90 p-6 md:p-8 shadow-sm mb-8">
                 <div class="border-b border-slate-100 pb-4 mb-4">
-                    <h2 class="text-lg md:text-xl font-black text-slate-900">Ingredients Comparison</h2>
+                    <h2 class="text-lg md:text-xl font-black text-slate-900" data-i18n="compare.ingredients_title">Ingredients Comparison</h2>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div class="p-4 rounded-2xl bg-sky-50/50 border border-sky-100">
                         <h4 class="text-xs font-bold text-sky-800 uppercase tracking-wider mb-2">{{ product_a.product_name }}</h4>
                         <div class="text-xs text-slate-700 leading-relaxed max-h-48 overflow-y-auto">
-                            {{ product_a.ingredients|default:"Ingredients information not available." }}
+                            {% if product_a.ingredients %}
+                                {{ product_a.ingredients }}
+                            {% else %}
+                                <span data-i18n="compare.ingredients_unavailable">Ingredients information not available.</span>
+                            {% endif %}
                         </div>
                     </div>
                     <div class="p-4 rounded-2xl bg-purple-50/50 border border-purple-100">
                         <h4 class="text-xs font-bold text-purple-800 uppercase tracking-wider mb-2">{{ product_b.product_name }}</h4>
                         <div class="text-xs text-slate-700 leading-relaxed max-h-48 overflow-y-auto">
-                            {{ product_b.ingredients|default:"Ingredients information not available." }}
+                            {% if product_b.ingredients %}
+                                {{ product_b.ingredients }}
+                            {% else %}
+                                <span data-i18n="compare.ingredients_unavailable">Ingredients information not available.</span>
+                            {% endif %}
                         </div>
                     </div>
                 </div>
@@ -224,21 +202,21 @@
             <!-- Grouped Bar Chart -->
             <div class="card section-card bg-white rounded-3xl border border-slate-200/90 p-6 md:p-8 shadow-sm mb-8">
                 <div class="border-b border-slate-100 pb-4 mb-4">
-                    <h2 class="text-lg md:text-xl font-black text-slate-900">Visual Nutritional Comparison</h2>
+                    <h2 class="text-lg md:text-xl font-black text-slate-900" data-i18n="compare.chart_title">Visual Nutritional Comparison</h2>
                 </div>
                 <div class="chart-wrapper relative h-72 w-full">
                     <canvas id="compareChartCanvas"></canvas>
                 </div>
-                <p class="text-xs text-slate-400 text-center mt-3">Values shown in grams per 100g product.</p>
+                <p class="text-xs text-slate-400 text-center mt-3" data-i18n="compare.chart_note">Values shown in grams per 100g product.</p>
             </div>
 
             <!-- AI-Powered Comparison Feature -->
             <div class="card section-card bg-white rounded-3xl border border-slate-200/90 p-6 md:p-8 shadow-sm mb-8">
                 <div class="text-center pb-4">
-                    <button type="button" id="compare-ai-btn" class="px-8 py-3.5 rounded-xl font-bold bg-gradient-to-r from-sky-600 via-indigo-600 to-purple-600 text-white hover:from-sky-700 hover:to-purple-700 shadow-md shadow-indigo-600/20 active:scale-[0.98] transition-all cursor-pointer text-sm">
+                    <button type="button" id="compare-ai-btn" data-i18n="compare.ai_btn" class="px-8 py-3.5 rounded-xl font-bold bg-gradient-to-r from-sky-600 via-indigo-600 to-purple-600 text-white hover:from-sky-700 hover:to-purple-700 shadow-md shadow-indigo-600/20 active:scale-[0.98] transition-all cursor-pointer text-sm">
                         🤖 Compare with AI
                     </button>
-                    <div class="text-xs text-slate-500 mt-2 max-w-lg mx-auto">
+                    <div class="text-xs text-slate-500 mt-2 max-w-lg mx-auto" data-i18n="compare.ai_subtext">
                         Get AI-powered balanced trade-off analysis between these two products based on ingredients and nutritional metrics.
                     </div>
                 </div>
@@ -246,7 +224,7 @@
                 <!-- Loading Spinner for AI -->
                 <div id="compare-ai-loading-box" class="loading-box py-8 flex items-center justify-center gap-3 text-indigo-600 font-semibold" style="display: none;">
                     <span class="spinner inline-block w-6 h-6 border-3 border-indigo-600/20 border-t-indigo-600 rounded-full animate-spin"></span>
-                    <span>AI is comparing ingredients and nutritional trade-offs between both products...</span>
+                    <span data-i18n="compare.ai_loading">AI is comparing ingredients and nutritional trade-offs between both products...</span>
                 </div>
 
                 <!-- Error Alert for AI -->
@@ -254,36 +232,36 @@
 
                 <!-- AI Comparison Output Container -->
                 <div id="compare-ai-container" class="analysis-container mt-6 pt-6 border-t border-slate-200/80" style="display: none;">
-                    <h3 class="analysis-title text-xl font-extrabold text-slate-900 mb-2">AI Product Trade-off Comparison</h3>
+                    <h3 class="analysis-title text-xl font-extrabold text-slate-900 mb-2" data-i18n="compare.ai_title">AI Product Trade-off Comparison</h3>
                     <div id="compare-ai-summary" class="analysis-summary p-5 rounded-2xl bg-slate-50 border border-slate-200/80 text-slate-700 text-sm leading-relaxed mb-6 font-medium"></div>
 
                     <!-- Product A Strengths -->
                     <div id="sec-ai-a-strengths" class="analysis-block positive-block p-5 rounded-2xl bg-sky-50/70 border border-sky-200/80 mb-4" style="display: none;">
-                        <h4 class="block-title text-sm font-bold text-sky-900 uppercase tracking-wider mb-2" id="title-a-strengths">Product A Advantages</h4>
+                        <h4 class="block-title text-sm font-bold text-sky-900 uppercase tracking-wider mb-2" id="title-a-strengths" data-i18n="compare.product_a_advantages">Product A Advantages</h4>
                         <ul id="list-a-strengths" class="analysis-list list-disc list-inside space-y-1.5 text-sm text-sky-800"></ul>
                     </div>
 
                     <!-- Product B Strengths -->
                     <div id="sec-ai-b-strengths" class="analysis-block positive-block p-5 rounded-2xl bg-purple-50/70 border border-purple-200/80 mb-4" style="display: none;">
-                        <h4 class="block-title text-sm font-bold text-purple-900 uppercase tracking-wider mb-2" id="title-b-strengths">Product B Advantages</h4>
+                        <h4 class="block-title text-sm font-bold text-purple-900 uppercase tracking-wider mb-2" id="title-b-strengths" data-i18n="compare.product_b_advantages">Product B Advantages</h4>
                         <ul id="list-b-strengths" class="analysis-list list-disc list-inside space-y-1.5 text-sm text-purple-800"></ul>
                     </div>
 
                     <!-- Important Differences -->
                     <div id="sec-ai-differences" class="analysis-block concern-block p-5 rounded-2xl bg-amber-50/70 border border-amber-200/80 mb-4" style="display: none;">
-                        <h4 class="block-title text-sm font-bold text-amber-900 uppercase tracking-wider mb-2">Key Differences to Consider</h4>
+                        <h4 class="block-title text-sm font-bold text-amber-900 uppercase tracking-wider mb-2" data-i18n="compare.key_differences">Key Differences to Consider</h4>
                         <ul id="list-differences" class="analysis-list list-disc list-inside space-y-1.5 text-sm text-amber-800"></ul>
                     </div>
 
                     <!-- Who Might Prefer Product A -->
                     <div id="sec-ai-prefer-a" class="analysis-block condition-block p-5 rounded-2xl bg-indigo-50/70 border border-indigo-200/80 mb-4" style="display: none;">
-                        <h4 class="block-title text-sm font-bold text-indigo-900 uppercase tracking-wider mb-2" id="title-prefer-a">Who Might Prefer Product A</h4>
+                        <h4 class="block-title text-sm font-bold text-indigo-900 uppercase tracking-wider mb-2" id="title-prefer-a" data-i18n="compare.who_prefer_a">Who Might Prefer Product A</h4>
                         <ul id="list-prefer-a" class="analysis-list list-disc list-inside space-y-1.5 text-sm text-indigo-800"></ul>
                     </div>
 
                     <!-- Who Might Prefer Product B -->
                     <div id="sec-ai-prefer-b" class="analysis-block condition-block p-5 rounded-2xl bg-teal-50/70 border border-teal-200/80 mb-4" style="display: none;">
-                        <h4 class="block-title text-sm font-bold text-teal-900 uppercase tracking-wider mb-2" id="title-prefer-b">Who Might Prefer Product B</h4>
+                        <h4 class="block-title text-sm font-bold text-teal-900 uppercase tracking-wider mb-2" id="title-prefer-b" data-i18n="compare.who_prefer_b">Who Might Prefer Product B</h4>
                         <ul id="list-prefer-b" class="analysis-list list-disc list-inside space-y-1.5 text-sm text-teal-800"></ul>
                     </div>
 
@@ -297,69 +275,7 @@
         {% endif %}
 
         <!-- Multi-column Footer -->
-        <footer class="bg-white rounded-3xl border border-slate-200/90 p-8 md:p-12 shadow-sm mt-8">
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8 pb-8 border-b border-slate-100">
-                <div>
-                    <div class="flex items-center gap-2 mb-3">
-                        <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-sky-600 to-emerald-500 flex items-center justify-center text-white text-base font-black shadow-md shadow-sky-500/20">
-                            🥗
-                        </div>
-                        <span class="text-xl font-black text-slate-900 tracking-tight">CheckBite <span class="text-sky-600">AI</span></span>
-                    </div>
-                    <p class="text-xs text-slate-500 leading-relaxed mb-4">
-                        Smart AI-powered packaged food analyzer. Decode ingredients, check nutrition, detect allergens, and make informed food choices.
-                    </p>
-                    <div class="flex items-center gap-2 flex-wrap">
-                        <span class="px-2.5 py-1 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full">● Gemini AI 2.5</span>
-                        <span class="px-2.5 py-1 text-xs font-bold text-sky-700 bg-sky-50 border border-sky-200 rounded-full">Open Food Facts</span>
-                    </div>
-                </div>
-
-                <div>
-                    <h4 class="text-xs font-bold text-slate-900 uppercase tracking-wider mb-4">Quick Navigation</h4>
-                    <ul class="space-y-2 text-xs text-slate-600 font-medium">
-                        <li><a href="{% url 'dashboard' %}" class="hover:text-sky-600 transition-colors">Dashboard Analytics</a></li>
-                        <li><a href="{% url 'barcode_search' %}" class="hover:text-sky-600 transition-colors">Scan Barcode</a></li>
-                        <li><a href="{% url 'compare_products' %}" class="hover:text-sky-600 transition-colors font-bold text-sky-600">Compare 2 Products</a></li>
-                        <li><a href="{% url 'saved_products' %}" class="hover:text-sky-600 transition-colors">Saved Favorites</a></li>
-                        <li><a href="{% url 'food_insights' %}" class="hover:text-sky-600 transition-colors">My Food Insights</a></li>
-                        <li><a href="{% url 'scan_history' %}" class="hover:text-sky-600 transition-colors">Scan History</a></li>
-                    </ul>
-                </div>
-
-                <div>
-                    <h4 class="text-xs font-bold text-slate-900 uppercase tracking-wider mb-4">Health Intelligence</h4>
-                    <ul class="space-y-2 text-xs text-slate-600 font-medium">
-                        <li class="flex items-center gap-1.5"><span class="text-emerald-500 font-bold">✓</span> Gemini Ingredient Audit</li>
-                        <li class="flex items-center gap-1.5"><span class="text-emerald-500 font-bold">✓</span> Personal Allergen Alert</li>
-                        <li class="flex items-center gap-1.5"><span class="text-emerald-500 font-bold">✓</span> Health Rating Score</li>
-                        <li class="flex items-center gap-1.5"><span class="text-emerald-500 font-bold">✓</span> Macronutrient Breakdown</li>
-                        <li class="flex items-center gap-1.5"><span class="text-emerald-500 font-bold">✓</span> Health Condition Safety</li>
-                    </ul>
-                </div>
-
-                <div>
-                    <h4 class="text-xs font-bold text-slate-900 uppercase tracking-wider mb-4">Medical Disclaimer</h4>
-                    <p class="text-xs text-slate-500 leading-relaxed mb-3">
-                        CheckBite AI provides educational nutrition information only. It is not intended to diagnose, treat, or replace professional medical advice.
-                    </p>
-                    <p class="text-xs font-semibold text-slate-700">
-                        Always check package labels if you have severe allergies.
-                    </p>
-                </div>
-            </div>
-
-            <div class="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 font-medium">
-                <p>© 2026 <strong>CheckBite AI</strong>. Empowering Healthier Dietary Choices Every Day.</p>
-                <div class="flex items-center gap-4">
-                    <span class="hover:text-slate-800">Privacy Policy</span>
-                    <span>•</span>
-                    <span class="hover:text-slate-800">Terms of Service</span>
-                    <span>•</span>
-                    <span class="hover:text-slate-800">PWA Enabled</span>
-                </div>
-            </div>
-        </footer>
+        {% include 'partials/footer.html' with active_page='compare' %}
     </div>
 
     {% if product_a and product_b %}
@@ -393,17 +309,28 @@
             document.addEventListener('DOMContentLoaded', () => {
                 const prodA = JSON.parse(document.getElementById('prod-a-data').textContent);
                 const prodB = JSON.parse(document.getElementById('prod-b-data').textContent);
+                let compareChartInstance = null;
+
+                function t(key, fallback, vars) {
+                    if (window.I18N && typeof window.I18N.t === 'function') {
+                        const res = window.I18N.t(key, vars);
+                        return res !== key ? res : fallback;
+                    }
+                    return fallback;
+                }
 
                 // --- GROUPED CHART.JS BAR CHART ---
-                const canvas = document.getElementById('compareChartCanvas');
-                if (canvas) {
+                function renderCompareChart() {
+                    const canvas = document.getElementById('compareChartCanvas');
+                    if (!canvas) return;
+
                     const nutrientDefs = [
-                        { label: 'Protein', key: 'protein' },
-                        { label: 'Carbohydrates', key: 'carbs' },
-                        { label: 'Fat', key: 'fat' },
-                        { label: 'Saturated Fat', key: 'sat_fat' },
-                        { label: 'Sugar', key: 'sugar' },
-                        { label: 'Fiber', key: 'fiber' }
+                        { label: t('nutrients.protein', 'Protein'), key: 'protein' },
+                        { label: t('nutrients.carbohydrates', 'Carbohydrates'), key: 'carbs' },
+                        { label: t('nutrients.fat', 'Fat'), key: 'fat' },
+                        { label: t('nutrients.saturated_fat', 'Saturated Fat'), key: 'sat_fat' },
+                        { label: t('nutrients.sugar', 'Sugar'), key: 'sugar' },
+                        { label: t('nutrients.fiber', 'Fiber'), key: 'fiber' }
                     ];
 
                     const labels = [];
@@ -422,8 +349,9 @@
                     });
 
                     if (labels.length > 0) {
+                        if (compareChartInstance) compareChartInstance.destroy();
                         const ctx = canvas.getContext('2d');
-                        new Chart(ctx, {
+                        compareChartInstance = new Chart(ctx, {
                             type: 'bar',
                             data: {
                                 labels: labels,
@@ -469,7 +397,7 @@
                                     y: {
                                         title: {
                                             display: true,
-                                            text: 'Grams per 100g',
+                                            text: t('nutrients.grams_per_100g', 'Grams per 100g'),
                                             color: '#64748b',
                                             font: { family: 'Inter', size: 11, weight: '600' }
                                         },
@@ -481,6 +409,13 @@
                             }
                         });
                     }
+                }
+
+                if (window.I18N && window.I18N.ready) {
+                    window.I18N.ready().then(renderCompareChart);
+                    window.I18N.onChange(renderCompareChart);
+                } else {
+                    renderCompareChart();
                 }
 
                 // --- COMPARE WITH AI BUTTON EVENT LISTENER ---
@@ -509,53 +444,66 @@
 
                 if (compareAiBtn) {
                     compareAiBtn.addEventListener('click', async () => {
+                        const lang = window.I18N ? window.I18N.getLang() : 'en';
                         compareAiBtn.disabled = true;
-                        compareAiBtn.textContent = 'Comparing...';
+                        compareAiBtn.textContent = t('compare.ai_comparing', 'Comparing...');
                         errorBox.style.display = 'none';
                         errorBox.textContent = '';
                         aiContainer.style.display = 'none';
                         loadingBox.style.display = 'flex';
 
                         try {
-                            const url = `/health-analysis/compare/${encodeURIComponent(prodA.barcode)}/${encodeURIComponent(prodB.barcode)}/`;
+                            const url = `/health-analysis/compare/${encodeURIComponent(prodA.barcode)}/${encodeURIComponent(prodB.barcode)}/?lang=${encodeURIComponent(lang)}`;
                             const response = await fetch(url);
                             const data = await response.json();
 
                             if (response.ok && data.success && data.comparison) {
                                 const comp = data.comparison;
 
-                                document.getElementById('compare-ai-summary').textContent = comp.comparison_summary || 'Comparison completed.';
+                                document.getElementById('compare-ai-summary').textContent = comp.comparison_summary || t('compare.default_summary', 'Comparison completed.');
                                 
-                                document.getElementById('title-a-strengths').textContent = `${data.product_a.name} Advantages`;
+                                const titleAStr = document.getElementById('title-a-strengths');
+                                titleAStr.setAttribute('data-i18n', 'compare.product_advantages');
+                                titleAStr.setAttribute('data-i18n-vars', JSON.stringify({ name: data.product_a.name }));
+                                titleAStr.textContent = t('compare.product_advantages', `${data.product_a.name} Advantages`, { name: data.product_a.name });
                                 renderList('sec-ai-a-strengths', 'list-a-strengths', comp.product_a_strengths);
 
-                                document.getElementById('title-b-strengths').textContent = `${data.product_b.name} Advantages`;
+                                const titleBStr = document.getElementById('title-b-strengths');
+                                titleBStr.setAttribute('data-i18n', 'compare.product_advantages');
+                                titleBStr.setAttribute('data-i18n-vars', JSON.stringify({ name: data.product_b.name }));
+                                titleBStr.textContent = t('compare.product_advantages', `${data.product_b.name} Advantages`, { name: data.product_b.name });
                                 renderList('sec-ai-b-strengths', 'list-b-strengths', comp.product_b_strengths);
 
                                 renderList('sec-ai-differences', 'list-differences', comp.important_differences);
 
-                                document.getElementById('title-prefer-a').textContent = `Who Might Prefer ${data.product_a.name}`;
+                                const titlePrefA = document.getElementById('title-prefer-a');
+                                titlePrefA.setAttribute('data-i18n', 'compare.who_prefer_product');
+                                titlePrefA.setAttribute('data-i18n-vars', JSON.stringify({ name: data.product_a.name }));
+                                titlePrefA.textContent = t('compare.who_prefer_product', `Who Might Prefer ${data.product_a.name}`, { name: data.product_a.name });
                                 renderList('sec-ai-prefer-a', 'list-prefer-a', comp.who_might_prefer_product_a);
 
-                                document.getElementById('title-prefer-b').textContent = `Who Might Prefer ${data.product_b.name}`;
+                                const titlePrefB = document.getElementById('title-prefer-b');
+                                titlePrefB.setAttribute('data-i18n', 'compare.who_prefer_product');
+                                titlePrefB.setAttribute('data-i18n-vars', JSON.stringify({ name: data.product_b.name }));
+                                titlePrefB.textContent = t('compare.who_prefer_product', `Who Might Prefer ${data.product_b.name}`, { name: data.product_b.name });
                                 renderList('sec-ai-prefer-b', 'list-prefer-b', comp.who_might_prefer_product_b);
 
                                 document.getElementById('compare-ai-final-note').textContent = comp.final_note || '';
-                                document.getElementById('compare-ai-disclaimer').textContent = comp.disclaimer || 'Educational comparison only. Always check product packaging for accurate ingredient and allergen details.';
+                                document.getElementById('compare-ai-disclaimer').textContent = comp.disclaimer || t('compare.default_disclaimer', 'Educational comparison only. Always check product packaging for accurate ingredient and allergen details.');
 
                                 aiContainer.style.display = 'block';
                             } else {
-                                errorBox.textContent = data.message || 'Unable to complete AI product comparison.';
+                                errorBox.textContent = data.message || t('compare.err_compare_failed', 'Unable to complete AI product comparison. Please try again.');
                                 errorBox.style.display = 'block';
                             }
                         } catch (err) {
                             console.error("AI comparison error:", err);
-                            errorBox.textContent = 'Unable to complete AI product comparison. Please try again.';
+                            errorBox.textContent = t('compare.err_compare_failed', 'Unable to complete AI product comparison. Please try again.');
                             errorBox.style.display = 'block';
                         } finally {
                             loadingBox.style.display = 'none';
                             compareAiBtn.disabled = false;
-                            compareAiBtn.textContent = '🤖 Compare with AI';
+                            compareAiBtn.textContent = t('compare.ai_btn', '🤖 Compare with AI');
                         }
                     });
                 }

@@ -13,6 +13,23 @@ GEMINI_MODELS = [
 ]
 
 
+def _language_instruction(lang: str) -> str:
+    """Return clear output language instructions for Gemini while keeping JSON keys & rating enum intact."""
+    if lang == "hi":
+        return (
+            "OUTPUT LANGUAGE: Write all human-readable text values (summary, list items, notes, "
+            "allergy_warning, final_note, comparison_tip, disclaimer) in natural, everyday Hindi "
+            "(Devanagari script). Keep ALL JSON keys in English exactly as specified."
+        )
+    if lang == "mr":
+        return (
+            "OUTPUT LANGUAGE: Write all human-readable text values (summary, list items, notes, "
+            "allergy_warning, final_note, comparison_tip, disclaimer) in natural, everyday Marathi "
+            "(Devanagari script). Keep ALL JSON keys in English exactly as specified."
+        )
+    return "OUTPUT LANGUAGE: Write all human-readable text values in clear, everyday English."
+
+
 def ask_gemini(prompt, max_retries=3):
     """
     Helper function to query Google Gemini API safely with retries and model fallbacks.
@@ -39,7 +56,7 @@ def ask_gemini(prompt, max_retries=3):
 
             if response and response.text:
                 return response.text.strip()
-            
+
             print(f"[Gemini Service Warning Attempt {attempt}/{max_retries}] Empty response from model '{model_name}'.")
             if attempt < max_retries:
                 time.sleep(1.0)
@@ -54,7 +71,7 @@ def ask_gemini(prompt, max_retries=3):
     return None
 
 
-def analyze_food_product(product, user_profile=None, max_retries=3):
+def analyze_food_product(product, user_profile=None, max_retries=3, lang="en"):
     """
     Analyzes a Product object using Gemini AI, personalized with user physical metrics,
     health conditions, and food allergies. Returns structured health analysis JSON.
@@ -76,7 +93,7 @@ def analyze_food_product(product, user_profile=None, max_retries=3):
         height_str = fmt(user_profile.height_cm, "cm")
         weight_str = fmt(user_profile.weight_kg, "kg")
         dietary_str = user_profile.dietary_preference or "None specified"
-        
+
         allergies_str = user_profile.food_allergies.strip() if user_profile.food_allergies else "None listed"
         notes_str = user_profile.other_health_notes.strip() if user_profile.other_health_notes else "None"
 
@@ -99,6 +116,8 @@ Other Health Notes: {notes_str}
 """
     else:
         profile_context_str = "No user profile provided (General public analysis)."
+
+    lang_rule = _language_instruction(lang)
 
     prompt = f"""
 You are an expert educational food nutritionist. Analyze the following food product nutritional data and ingredients:
@@ -124,11 +143,12 @@ IMPORTANT SAFETY AND FORMATTING RULES:
 2. DO NOT diagnose new conditions. DO NOT make absolute disease claims (e.g. NEVER say "This food will cause diabetes", "You will develop heart disease", or "This product is dangerous for you").
 3. Use cautious educational wording like "Frequent intake may contribute to...", "This may be less suitable if consumed often...", "Based on the profile information provided...".
 4. ALLERGY CHECK: Carefully compare the user's listed food allergies against the product's listed ingredients.
-   - If an ingredient matches an allergy (or derivative), set "allergy_alert": true and populate "allergy_warning" with a clear warning (e.g. "The ingredient list contains peanuts, which matches your peanut allergy.").
+   - If an ingredient matches an allergy (or derivative), set "allergy_alert": true and populate "allergy_warning" with a clear warning.
    - If no listed allergy is found or no allergies were provided, set "allergy_alert": false and "allergy_warning": "".
 5. HEALTH CONDITIONS GUIDANCE: If the user has explicitly reported conditions (Diabetes, Hypertension, High Cholesterol, Heart Condition), populate "condition_specific_notes" with educational guidance relating to sugar, sodium, saturated fat, etc. If no condition applies, keep "condition_specific_notes" empty.
-6. "overall_rating" MUST be EXACTLY ONE of: "Good Choice", "Moderate", or "Limit Intake".
-7. Return ONLY valid JSON in the exact structure specified below. Do not wrap in extra markdown text outside JSON.
+6. "overall_rating" MUST be EXACTLY ONE of the English strings: "Good Choice", "Moderate", or "Limit Intake" (do NOT translate the overall_rating value).
+7. {lang_rule}
+8. Return ONLY valid JSON in the exact structure specified below. Do not wrap in extra markdown text outside JSON.
 
 EXACT JSON STRUCTURE:
 {{
@@ -211,9 +231,19 @@ EXACT JSON STRUCTURE:
 
             if "personalized_note" not in analysis_data or not analysis_data["personalized_note"]:
                 if not user_profile:
-                    analysis_data["personalized_note"] = "Log in and complete your profile for more personalized guidance."
+                    if lang == "hi":
+                        analysis_data["personalized_note"] = "अधिक व्यक्तिगत सलाह के लिए लॉगिन करें और अपनी प्रोफ़ाइल पूरी करें।"
+                    elif lang == "mr":
+                        analysis_data["personalized_note"] = "अधिक वैयक्तिक मार्गदर्शनासाठी लॉगिन करा आणि तुमचे प्रोफाइल पूर्ण करा."
+                    else:
+                        analysis_data["personalized_note"] = "Log in and complete your profile for more personalized guidance."
                 else:
-                    analysis_data["personalized_note"] = "Personalized evaluation completed based on your profile."
+                    if lang == "hi":
+                        analysis_data["personalized_note"] = "आपकी प्रोफ़ाइल के आधार पर व्यक्तिगत मूल्यांकन पूरा हुआ।"
+                    elif lang == "mr":
+                        analysis_data["personalized_note"] = "तुमच्या प्रोफाइलवर आधारित वैयक्तिक मूल्यांकन पूर्ण झाले."
+                    else:
+                        analysis_data["personalized_note"] = "Personalized evaluation completed based on your profile."
 
             print(f"[Gemini Success] Health analysis generated successfully using '{model_name}' on attempt {attempt}.")
             return analysis_data
@@ -229,7 +259,7 @@ EXACT JSON STRUCTURE:
     return None
 
 
-def compare_products_gemini(product_a, product_b, user_profile=None, max_retries=3):
+def compare_products_gemini(product_a, product_b, user_profile=None, max_retries=3, lang="en"):
     """
     Compares two food products using Gemini AI and returns balanced educational trade-off analysis.
     Does NOT declare one product universally healthier, avoids medical diagnosis, and respects safety disclaimers.
@@ -259,6 +289,8 @@ def compare_products_gemini(product_a, product_b, user_profile=None, max_retries
 - Known Allergies: {allergies_str}
 - Health Notes: {notes_str}
 """
+
+    lang_rule = _language_instruction(lang)
 
     prompt = f"""
 You are an expert, objective food nutrition educator.
@@ -297,8 +329,9 @@ PRODUCT B:
 
 CRITICAL INSTRUCTIONS:
 1. Do NOT make medical diagnoses or promise disease cure/prevention.
-2. Do NOT declare one product universally healthier or better for everyone. Explain trade-offs objectively using phrases like 'may be a better fit', 'contains less', 'contains more', 'may be worth limiting'.
-3. Always return valid JSON only, strictly matching this exact schema:
+2. Do NOT declare one product universally healthier or better for everyone. Explain trade-offs objectively.
+3. {lang_rule}
+4. Always return valid JSON only, strictly matching this exact schema:
 
 {{
   "comparison_summary": "Short 2-3 sentence overview of main trade-offs between Product A and Product B.",
@@ -360,7 +393,7 @@ CRITICAL INSTRUCTIONS:
     return None
 
 
-def generate_insights_gemini(stats_payload, max_retries=3):
+def generate_insights_gemini(stats_payload, max_retries=3, lang="en"):
     """
     Generates an educational AI nutrition summary based strictly on aggregated, anonymous scan statistics.
     Returns structured JSON with keys:
@@ -383,6 +416,8 @@ def generate_insights_gemini(stats_payload, max_retries=3):
     rating_dist = stats_payload.get("rating_dist", {})
     avg_nutrition = stats_payload.get("avg_nutrition", {})
     top_products = stats_payload.get("top_products", [])
+
+    lang_rule = _language_instruction(lang)
 
     prompt = f"""
 You are an expert food nutrition educator analyzing anonymous, aggregated scan history data for a user.
@@ -408,11 +443,12 @@ AGGREGATED ANONYMOUS DATA:
 
 CRITICAL MANDATORY INSTRUCTIONS:
 1. Provide educational nutrition guidance ONLY.
-2. Discuss patterns strictly among the products scanned (e.g. "Based on your scanned products...", "Among the products analyzed...", "This may help you compare future purchases...").
+2. Discuss patterns strictly among the products scanned.
 3. NEVER diagnose any disease or medical condition.
 4. NEVER predict or claim that the user has any medical condition or definitely ate/consumed these foods.
 5. Do NOT refer to personal user identities (no email, username, etc.).
-6. Always return valid JSON matching this exact schema:
+6. {lang_rule}
+7. Always return valid JSON matching this exact schema:
 
 {{
   "summary": "Educational summary of the nutritional patterns seen in the scanned packaged foods.",
@@ -470,7 +506,3 @@ CRITICAL MANDATORY INSTRUCTIONS:
                 time.sleep(1.0)
 
     return None
-
-
-
-

@@ -1,0 +1,51 @@
+{% load static %}
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- Google Fonts (Inter + Noto Sans Devanagari for Hindi & Marathi) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<!-- Tailwind CSS CDN -->
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+    tailwind.config = {
+        theme: {
+            extend: {
+                colors: {
+                    brand: {
+                        50: '#f0f9ff',
+                        100: '#e0f2fe',
+                        500: '#0066cc',
+                        600: '#0052cc',
+                        700: '#003d99',
+                    },
+                    mint: {
+                        50: '#f0fdf4',
+                        100: '#dcfce7',
+                        500: '#10b981',
+                        600: '#059669',
+                    }
+                }
+            }
+        }
+    }
+</script>
+
+<!-- External CSS -->
+<link rel="stylesheet" href="{% static 'css/style.css' %}?v=6.0">
+
+<!-- Favicon & PWA Icons -->
+<link rel="shortcut icon" type="image/png" href="{% static 'images/favicon.png' %}">
+<link rel="icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}">
+<meta name="theme-color" content="#0066cc">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CheckBite AI">
+<link rel="manifest" href="{% static 'manifest.json' %}">
+<link rel="apple-touch-icon" href="{% static 'icons/icon-192.png' %}">
+
+<!-- Internationalization (en / hi / mr) -->
+<script src="{% static 'js/i18n.js' %}?v=1.0"></script>

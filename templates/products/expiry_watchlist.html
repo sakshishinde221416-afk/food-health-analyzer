@@ -1,0 +1,38 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Expiry Watchlist - CheckBite AI</title>
+    {% include 'partials/head_common.html' %}
+</head>
+<body data-i18n-page-title="expiry.page_title" class="bg-gradient-to-b from-sky-50/70 via-slate-50 to-slate-100 min-h-screen text-slate-900 font-sans antialiased">
+
+    <div class="max-w-5xl mx-auto px-4 py-6">
+        <!-- Navigation Header -->
+        {% include 'partials/navbar.html' with active_page='expiry' %}
+
+        <!-- Page Header -->
+        <header class="text-center mb-8">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-100 text-amber-700 text-xs font-bold mb-3" data-i18n="expiry.page_badge">
+                ⏰ Expiry Date Tracking & Alerts
+            </div>
+            <h1 class="text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight mb-2" data-i18n="expiry.page_heading">Expiry Watchlist</h1>
+            <p class="text-slate-500 text-sm md:text-base max-w-2xl mx-auto" data-i18n="expiry.page_subtitle">Track packaged food expiration dates after scanning, get early warnings before items spoil, and mark items as consumed.</p>
+        </header>
+
+        <!-- Urgent Alert Summary Banner -->
+        {% include 'partials/expiry_alert_banner.html' %}
+
+        <!-- Interactive Watchlist Container -->
+        <section class="mb-8" data-expiry-watchlist-container></section>
+
+        <!-- Multi-column Footer -->
+        {% include 'partials/footer.html' with active_page='expiry' %}
+    </div>
+
+    {% include 'partials/expiry_modal.html' %}
+
+    <script src="{% static 'js/expiry_tracker.js' %}?v=1.0"></script>
+    <script src="{% static 'js/pwa_register.js' %}"></script>
+</body>
+</html>

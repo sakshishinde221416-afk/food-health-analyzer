@@ -1,16 +1,18 @@
 import os
+from datetime import timedelta
 from django.http import JsonResponse
 from django.contrib.auth.decorators import login_required
 from django.utils import timezone
-from datetime import timedelta
 from django.db.models import Avg, Count
+
+from food_health_app.i18n import get_request_lang, t
 from products.services import get_or_fetch_product
 from products.models import ScanHistory, Product
 from .gemini_service import (
-    ask_gemini, 
-    analyze_food_product, 
-    compare_products_gemini, 
-    generate_insights_gemini
+    ask_gemini,
+    analyze_food_product,
+    compare_products_gemini,
+    generate_insights_gemini,
 )
 
 
@@ -18,8 +20,9 @@ def gemini_test_view(request):
     """
     Test endpoint for verifying Django connection to Google Gemini API.
     """
+    lang = get_request_lang(request)
     test_prompt = "Explain in 2 simple sentences why protein is important for the human body."
-    
+
     ai_response = ask_gemini(test_prompt)
 
     if ai_response:
@@ -32,11 +35,11 @@ def gemini_test_view(request):
         if not api_key or api_key == "PASTE_MY_GEMINI_API_KEY_HERE":
             return JsonResponse({
                 "success": False,
-                "message": "Gemini API key is not configured in .env file. Please set GEMINI_API_KEY in .env."
+                "message": t("messages.gemini_key_missing_env", lang)
             }, status=500)
         return JsonResponse({
             "success": False,
-            "message": "Unable to get AI response"
+            "message": t("messages.gemini_unable", lang)
         }, status=500)
 
 
@@ -45,9 +48,10 @@ def product_health_analysis_view(request, barcode):
     Given a barcode:
     1. Fetch product from PostgreSQL DB or Open Food Facts API.
     2. Read logged-in user's UserProfile (if authenticated).
-    3. Analyze product using Gemini AI personalized with user profile.
+    3. Analyze product using Gemini AI personalized with user profile & requested language.
     4. Return structured product data & health analysis JSON.
     """
+    lang = get_request_lang(request)
     print("Analysis request barcode:", barcode)
 
     # 1. Get or fetch product
@@ -57,7 +61,7 @@ def product_health_analysis_view(request, barcode):
         print("Product lookup failed for barcode:", barcode)
         return JsonResponse({
             "success": False,
-            "message": "Product not found"
+            "message": t("messages.product_not_found", lang)
         }, status=404)
 
     print("Product loaded:", product.product_name)
@@ -68,34 +72,37 @@ def product_health_analysis_view(request, barcode):
         user_profile = request.user.profile
 
     # 3. Perform Gemini AI health analysis
-    analysis_data = analyze_food_product(product, user_profile=user_profile)
+    analysis_data = analyze_food_product(product, user_profile=user_profile, lang=lang)
 
     if not analysis_data:
         print("[View Warning] Gemini analysis unavailable for barcode:", barcode)
         api_key = os.getenv("GEMINI_API_KEY", "").strip()
         if not api_key or api_key == "PASTE_MY_GEMINI_API_KEY_HERE":
+            msg = t("messages.gemini_key_missing_server", lang)
             return JsonResponse({
                 "success": False,
-                "error": "Gemini API key is not configured in server environment.",
-                "message": "Gemini API key is not configured in server environment."
+                "error": msg,
+                "message": msg
             }, status=503)
+        msg = t("messages.ai_analysis_unavailable", lang)
         return JsonResponse({
             "success": False,
-            "error": "AI analysis is temporarily unavailable. Please try again.",
-            "message": "AI analysis is temporarily unavailable. Please try again."
+            "error": msg,
+            "message": msg
         }, status=503)
 
     # 4. Fallback for personalized_note if unauthenticated
     if not request.user.is_authenticated and not analysis_data.get("personalized_note"):
-        analysis_data["personalized_note"] = "Log in and complete your profile for more personalized guidance."
+        if lang == "hi":
+            analysis_data["personalized_note"] = "अधिक व्यक्तिगत सलाह के लिए लॉगिन करें और अपनी प्रोफ़ाइल पूरी करें।"
+        elif lang == "mr":
+            analysis_data["personalized_note"] = "अधिक वैयक्तिक मार्गदर्शनासाठी लॉगिन करा आणि तुमचे प्रोफाइल पूर्ण करा."
+        else:
+            analysis_data["personalized_note"] = "Log in and complete your profile for more personalized guidance."
 
     # 5. Save scan history for authenticated users
     if request.user.is_authenticated:
         try:
-            from django.utils import timezone
-            from datetime import timedelta
-            from products.models import ScanHistory
-
             rating = analysis_data.get("overall_rating", "")
             summary = analysis_data.get("summary", "")
 
@@ -148,10 +155,12 @@ def product_comparison_analysis_view(request, barcode_a, barcode_b):
     Does NOT create ScanHistory items.
     Returns JSON response containing comparison analysis.
     """
+    lang = get_request_lang(request)
+
     if barcode_a == barcode_b:
         return JsonResponse({
             "success": False,
-            "message": "Please select two different products to compare."
+            "message": t("messages.compare_different", lang)
         }, status=400)
 
     product_a, _ = get_or_fetch_product(barcode_a)
@@ -160,20 +169,21 @@ def product_comparison_analysis_view(request, barcode_a, barcode_b):
     if not product_a or not product_b:
         return JsonResponse({
             "success": False,
-            "message": "One or both products could not be found."
+            "message": t("messages.compare_one_missing", lang)
         }, status=404)
 
     user_profile = None
     if request.user.is_authenticated and hasattr(request.user, 'profile'):
         user_profile = request.user.profile
 
-    comparison_data = compare_products_gemini(product_a, product_b, user_profile=user_profile)
+    comparison_data = compare_products_gemini(product_a, product_b, user_profile=user_profile, lang=lang)
 
     if not comparison_data:
+        msg = t("messages.ai_compare_unavailable", lang)
         return JsonResponse({
             "success": False,
-            "error": "AI product comparison is temporarily unavailable. Please try again.",
-            "message": "AI product comparison is temporarily unavailable. Please try again."
+            "error": msg,
+            "message": msg
         }, status=503)
 
     return JsonResponse({
@@ -198,6 +208,7 @@ def generate_ai_insights_view(request):
     Generates AI educational insights for the logged-in user based on their aggregated scan data.
     Does NOT expose raw PII, passwords, or emails to Gemini.
     """
+    lang = get_request_lang(request)
     date_range = request.GET.get('range', '30')
     if request.method == 'POST':
         date_range = request.POST.get('range', date_range)
@@ -218,7 +229,7 @@ def generate_ai_insights_view(request):
     if total_scans == 0:
         return JsonResponse({
             "success": False,
-            "message": "No scan history available for this date range to generate insights."
+            "message": t("messages.insights_no_history", lang)
         }, status=400)
 
     analyzed_scans = scans_qs.exclude(analysis_rating='').exclude(analysis_rating__isnull=True).count()
@@ -266,17 +277,17 @@ def generate_ai_insights_view(request):
         "top_products": top_product_names,
     }
 
-    insights_data = generate_insights_gemini(stats_payload)
+    insights_data = generate_insights_gemini(stats_payload, lang=lang)
 
     if not insights_data:
+        msg = t("messages.ai_insights_unavailable", lang)
         return JsonResponse({
             "success": False,
-            "error": "AI insights are temporarily unavailable. Please try again later.",
-            "message": "AI insights are temporarily unavailable. Please try again later."
+            "error": msg,
+            "message": msg
         }, status=503)
 
     return JsonResponse({
         "success": True,
         "insights": insights_data
     })
-
